@@ -1,19 +1,16 @@
-#!/usr/bin/env python
+# SPDX-FileCopyrightText: 2010-present Roy D. Williams and Dave Kuhlmann
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 #
 # Generated Fri Mar  4 13:10:52 2011 by generateDS.py version 2.1a.
 #
 
-import sys
-import getopt
-from string import lower as str_lower
 import re as re_
+import sys
 
 etree_ = None
 Verbose_import_ = False
-(XMLParser_import_none, XMLParser_import_lxml,
- XMLParser_import_elementtree
- ) = range(3)
+(XMLParser_import_none, XMLParser_import_lxml, XMLParser_import_elementtree) = range(3)
 XMLParser_import_library = None
 try:
     # lxml
@@ -55,15 +52,16 @@ except ImportError:
                     if Verbose_import_:
                         print("running with ElementTree")
                 except ImportError:
-                    raise ImportError("Failed to import ElementTree from any known place")
+                    raise ImportError(
+                        "Failed to import ElementTree from any known place"
+                    )
 
 
 def parsexml_(*args, **kwargs):
-    if (XMLParser_import_library == XMLParser_import_lxml and
-            'parser' not in kwargs):
+    if XMLParser_import_library == XMLParser_import_lxml and "parser" not in kwargs:
         # Use the lxml ElementTree compatible parser so that, e.g.,
         #   we ignore comments.
-        kwargs['parser'] = etree_.ETCompatXMLParser()
+        kwargs["parser"] = etree_.ETCompatXMLParser()
     doc = etree_.parse(*args, **kwargs)
     return doc
 
@@ -77,23 +75,23 @@ def parsexml_(*args, **kwargs):
 
 try:
     from generatedssuper import GeneratedsSuper
-except ImportError, exp:
+except ImportError:
 
     class GeneratedsSuper(object):
-        def format_string(self, input_data, input_name=''):
+        def format_string(self, input_data, input_name=""):
             return input_data
 
-        def format_integer(self, input_data, input_name=''):
-            return '%d' % input_data
+        def format_integer(self, input_data, input_name=""):
+            return "%d" % input_data
 
-        def format_float(self, input_data, input_name=''):
-            return '%f' % input_data
+        def format_float(self, input_data, input_name=""):
+            return "%f" % input_data
 
-        def format_double(self, input_data, input_name=''):
-            return '%e' % input_data
+        def format_double(self, input_data, input_name=""):
+            return "%e" % input_data
 
-        def format_boolean(self, input_data, input_name=''):
-            return '%s' % input_data
+        def format_boolean(self, input_data, input_name=""):
+            return "%s" % input_data
 
 #
 # If you have installed IPython you can uncomment and use the following.
@@ -114,34 +112,33 @@ except ImportError, exp:
 # Globals
 #
 
-ExternalEncoding = 'ascii'
-Tag_pattern_ = re_.compile(r'({.*})?(.*)')
+ExternalEncoding = "ascii"
+Tag_pattern_ = re_.compile(r"({.*})?(.*)")
 
 
 #
 # Support/utility functions.
 #
 
+
 def showIndent(outfile, level):
     for idx in range(level):
-        outfile.write('    ')
+        outfile.write("    ")
 
 
 def quote_xml(inStr):
-    s1 = (isinstance(inStr, basestring) and inStr or
-          '%s' % inStr)
-    s1 = s1.replace('&', '&amp;')
-    s1 = s1.replace('<', '&lt;')
-    s1 = s1.replace('>', '&gt;')
+    s1 = isinstance(inStr, str) and inStr or "%s" % inStr
+    s1 = s1.replace("&", "&amp;")
+    s1 = s1.replace("<", "&lt;")
+    s1 = s1.replace(">", "&gt;")
     return s1
 
 
 def quote_attrib(inStr):
-    s1 = (isinstance(inStr, basestring) and inStr or
-          '%s' % inStr)
-    s1 = s1.replace('&', '&amp;')
-    s1 = s1.replace('<', '&lt;')
-    s1 = s1.replace('>', '&gt;')
+    s1 = isinstance(inStr, str) and inStr or "%s" % inStr
+    s1 = s1.replace("&", "&amp;")
+    s1 = s1.replace("<", "&lt;")
+    s1 = s1.replace(">", "&gt;")
     if '"' in s1:
         if "'" in s1:
             s1 = '"%s"' % s1.replace('"', "&quot;")
@@ -155,14 +152,14 @@ def quote_attrib(inStr):
 def quote_python(inStr):
     s1 = inStr
     if s1.find("'") == -1:
-        if s1.find('\n') == -1:
+        if s1.find("\n") == -1:
             return "'%s'" % s1
         else:
             return "'''%s'''" % s1
     else:
         if s1.find('"') != -1:
             s1 = s1.replace('"', '\\"')
-        if s1.find('\n') == -1:
+        if s1.find("\n") == -1:
             return '"%s"' % s1
         else:
             return '"""%s"""' % s1
@@ -172,7 +169,7 @@ def get_all_text_(node):
     if node.text is not None:
         text = node.text
     else:
-        text = ''
+        text = ""
     for child in node:
         if child.tail is not None:
             text += child.tail
@@ -185,9 +182,16 @@ class GDSParseError(Exception):
 
 def raise_parse_error(node, msg):
     if XMLParser_import_library == XMLParser_import_lxml:
-        msg = '%s (element %s/line %d)' % (msg, node.tag, node.sourceline,)
+        msg = "%s (element %s/line %d)" % (
+            msg,
+            node.tag,
+            node.sourceline,
+        )
     else:
-        msg = '%s (element %s)' % (msg, node.tag,)
+        msg = "%s (element %s)" % (
+            msg,
+            node.tag,
+        )
     raise GDSParseError(msg)
 
 
@@ -235,36 +239,50 @@ class MixedContainer:
 
     def exportSimple(self, outfile, level, name):
         if self.content_type == MixedContainer.TypeString:
-            outfile.write('<%s>%s</%s>' % (self.name, self.value, self.name))
-        elif self.content_type == MixedContainer.TypeInteger or \
-                self.content_type == MixedContainer.TypeBoolean:
-            outfile.write('<%s>%d</%s>' % (self.name, self.value, self.name))
-        elif self.content_type == MixedContainer.TypeFloat or \
-                self.content_type == MixedContainer.TypeDecimal:
-            outfile.write('<%s>%f</%s>' % (self.name, self.value, self.name))
+            outfile.write("<%s>%s</%s>" % (self.name, self.value, self.name))
+        elif (
+            self.content_type == MixedContainer.TypeInteger
+            or self.content_type == MixedContainer.TypeBoolean
+        ):
+            outfile.write("<%s>%d</%s>" % (self.name, self.value, self.name))
+        elif (
+            self.content_type == MixedContainer.TypeFloat
+            or self.content_type == MixedContainer.TypeDecimal
+        ):
+            outfile.write("<%s>%f</%s>" % (self.name, self.value, self.name))
         elif self.content_type == MixedContainer.TypeDouble:
-            outfile.write('<%s>%g</%s>' % (self.name, self.value, self.name))
+            outfile.write("<%s>%g</%s>" % (self.name, self.value, self.name))
 
     def exportLiteral(self, outfile, level, name):
         if self.category == MixedContainer.CategoryText:
             showIndent(outfile, level)
-            outfile.write('model_.MixedContainer(%d, %d, "%s", "%s"),\n' % \
-                          (self.category, self.content_type, self.name, self.value))
+            outfile.write(
+                'model_.MixedContainer(%d, %d, "%s", "%s"),\n'
+                % (self.category, self.content_type, self.name, self.value)
+            )
         elif self.category == MixedContainer.CategorySimple:
             showIndent(outfile, level)
-            outfile.write('model_.MixedContainer(%d, %d, "%s", "%s"),\n' % \
-                          (self.category, self.content_type, self.name, self.value))
+            outfile.write(
+                'model_.MixedContainer(%d, %d, "%s", "%s"),\n'
+                % (self.category, self.content_type, self.name, self.value)
+            )
         else:  # category == MixedContainer.CategoryComplex
             showIndent(outfile, level)
-            outfile.write('model_.MixedContainer(%d, %d, "%s",\n' % \
-                          (self.category, self.content_type, self.name,))
+            outfile.write(
+                'model_.MixedContainer(%d, %d, "%s",\n'
+                % (
+                    self.category,
+                    self.content_type,
+                    self.name,
+                )
+            )
             self.value.exportLiteral(outfile, level + 1)
             showIndent(outfile, level)
-            outfile.write(')\n')
+            outfile.write(")\n")
 
 
 class MemberSpec_(object):
-    def __init__(self, name='', data_type='', container=0):
+    def __init__(self, name="", data_type="", container=0):
         self.name = name
         self.data_type = data_type
         self.container = container
@@ -286,7 +304,7 @@ class MemberSpec_(object):
             if len(self.data_type) > 0:
                 return self.data_type[-1]
             else:
-                return 'xs:string'
+                return "xs:string"
         else:
             return self.data_type
 
@@ -307,17 +325,31 @@ def _cast(typ, value):
 # Data representation classes.
 #
 
+
 class VOEvent(GeneratedsSuper):
     """VOEvent is the root element for describing observations of immediate
     astronomical events. For more information, see
     http://www.ivoa.net/twiki/bin/view/IVOA/IvoaVOEvent. The event
     consists of at most one of each of: Who, What, WhereWhen, How,
     Why, Citations, Description, and Reference."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, version=None, role='observation', ivorn=None, Who=None, What=None, WhereWhen=None, How=None,
-                 Why=None, Citations=None, Description=None, Reference=None):
+    def __init__(
+        self,
+        version=None,
+        role="observation",
+        ivorn=None,
+        Who=None,
+        What=None,
+        WhereWhen=None,
+        How=None,
+        Why=None,
+        Citations=None,
+        Description=None,
+        Reference=None,
+    ):
         self.version = _cast(None, version)
         self.role = _cast(None, role)
         self.ivorn = _cast(None, ivorn)
@@ -408,62 +440,81 @@ class VOEvent(GeneratedsSuper):
     def set_ivorn(self, ivorn):
         self.ivorn = ivorn
 
-    def export(self, outfile, level, namespace_='', name_='VOEvent', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="VOEvent", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='VOEvent')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="VOEvent")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='VOEvent'):
-        outfile.write(' version=%s' % (
-        self.format_string(quote_attrib(self.version).encode(ExternalEncoding), input_name='version'),))
-        if self.role is not None:
-            outfile.write(' role=%s' % (quote_attrib(self.role),))
+    def exportAttributes(self, outfile, level, namespace_="", name_="VOEvent"):
         outfile.write(
-            ' ivorn=%s' % (self.format_string(quote_attrib(self.ivorn).encode(ExternalEncoding), input_name='ivorn'),))
+            " version=%s"
+            % (self.format_string(quote_attrib(self.version), input_name="version"),)
+        )
+        if self.role is not None:
+            outfile.write(" role=%s" % (quote_attrib(self.role),))
+        outfile.write(
+            " ivorn=%s"
+            % (self.format_string(quote_attrib(self.ivorn), input_name="ivorn"),)
+        )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='VOEvent'):
+    def exportChildren(self, outfile, level, namespace_="", name_="VOEvent"):
         if self.Who:
-            self.Who.export(outfile, level, namespace_, name_='Who')
+            self.Who.export(outfile, level, namespace_, name_="Who")
         if self.What:
-            self.What.export(outfile, level, namespace_, name_='What')
+            self.What.export(outfile, level, namespace_, name_="What")
         if self.WhereWhen:
-            self.WhereWhen.export(outfile, level, namespace_, name_='WhereWhen')
+            self.WhereWhen.export(outfile, level, namespace_, name_="WhereWhen")
         if self.How:
-            self.How.export(outfile, level, namespace_, name_='How')
+            self.How.export(outfile, level, namespace_, name_="How")
         if self.Why:
-            self.Why.export(outfile, level, namespace_, name_='Why')
+            self.Why.export(outfile, level, namespace_, name_="Why")
         if self.Citations:
-            self.Citations.export(outfile, level, namespace_, name_='Citations')
+            self.Citations.export(outfile, level, namespace_, name_="Citations")
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (namespace_, self.format_string(
-                quote_xml(self.Description).encode(ExternalEncoding), input_name='Description'), namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(self.Description), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         if self.Reference:
-            self.Reference.export(outfile, level, namespace_, name_='Reference')
+            self.Reference.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
         if (
-                self.Who is not None or
-                self.What is not None or
-                self.WhereWhen is not None or
-                self.How is not None or
-                self.Why is not None or
-                self.Citations is not None or
-                self.Description is not None or
-                self.Reference is not None
+            self.Who is not None
+            or self.What is not None
+            or self.WhereWhen is not None
+            or self.How is not None
+            or self.Why is not None
+            or self.Citations is not None
+            or self.Description is not None
+            or self.Reference is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='VOEvent'):
+    def exportLiteral(self, outfile, level, name_="VOEvent"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -483,49 +534,49 @@ class VOEvent(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.Who is not None:
             showIndent(outfile, level)
-            outfile.write('Who=model_.Who(\n')
+            outfile.write("Who=model_.Who(\n")
             self.Who.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.What is not None:
             showIndent(outfile, level)
-            outfile.write('What=model_.What(\n')
+            outfile.write("What=model_.What(\n")
             self.What.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.WhereWhen is not None:
             showIndent(outfile, level)
-            outfile.write('WhereWhen=model_.WhereWhen(\n')
+            outfile.write("WhereWhen=model_.WhereWhen(\n")
             self.WhereWhen.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.How is not None:
             showIndent(outfile, level)
-            outfile.write('How=model_.How(\n')
+            outfile.write("How=model_.How(\n")
             self.How.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Why is not None:
             showIndent(outfile, level)
-            outfile.write('Why=model_.Why(\n')
+            outfile.write("Why=model_.Why(\n")
             self.Why.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Citations is not None:
             showIndent(outfile, level)
-            outfile.write('Citations=model_.Citations(\n')
+            outfile.write("Citations=model_.Citations(\n")
             self.Citations.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('Description=%s,\n' % quote_python(self.Description).encode(ExternalEncoding))
+            outfile.write("Description=%s,\n" % quote_python(self.Description))
         if self.Reference is not None:
             showIndent(outfile, level)
-            outfile.write('Reference=model_.Reference(\n')
+            outfile.write("Reference=model_.Reference(\n")
             self.Reference.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -534,47 +585,47 @@ class VOEvent(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('version')
+        value = attrs.get("version")
         if value is not None:
             self.version = value
-            self.version = ' '.join(self.version.split())
-        value = attrs.get('role')
+            self.version = " ".join(self.version.split())
+        value = attrs.get("role")
         if value is not None:
             self.role = value
             self.validate_roleValues(self.role)  # validate type roleValues
-        value = attrs.get('ivorn')
+        value = attrs.get("ivorn")
         if value is not None:
             self.ivorn = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Who':
+        if nodeName_ == "Who":
             obj_ = Who.factory()
             obj_.build(child_)
             self.set_Who(obj_)
-        elif nodeName_ == 'What':
+        elif nodeName_ == "What":
             obj_ = What.factory()
             obj_.build(child_)
             self.set_What(obj_)
-        elif nodeName_ == 'WhereWhen':
+        elif nodeName_ == "WhereWhen":
             obj_ = WhereWhen.factory()
             obj_.build(child_)
             self.set_WhereWhen(obj_)
-        elif nodeName_ == 'How':
+        elif nodeName_ == "How":
             obj_ = How.factory()
             obj_.build(child_)
             self.set_How(obj_)
-        elif nodeName_ == 'Why':
+        elif nodeName_ == "Why":
             obj_ = Why.factory()
             obj_.build(child_)
             self.set_Why(obj_)
-        elif nodeName_ == 'Citations':
+        elif nodeName_ == "Citations":
             obj_ = Citations.factory()
             obj_.build(child_)
             self.set_Citations(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description = Description_
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.set_Reference(obj_)
@@ -585,10 +636,13 @@ class VOEvent(GeneratedsSuper):
 
 class Who(GeneratedsSuper):
     """Who: Curation Metadata"""
+
     subclass = None
     superclass = None
 
-    def __init__(self, AuthorIVORN=None, Date=None, Description=None, Reference=None, Author=None):
+    def __init__(
+        self, AuthorIVORN=None, Date=None, Description=None, Reference=None, Author=None
+    ):
         self.AuthorIVORN = AuthorIVORN
         self.Date = Date
         self.Description = Description
@@ -633,53 +687,81 @@ class Who(GeneratedsSuper):
     def set_Author(self, Author):
         self.Author = Author
 
-    def export(self, outfile, level, namespace_='', name_='Who', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Who", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Who')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Who")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Who'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Who"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Who'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Who"):
         if self.AuthorIVORN is not None:
             showIndent(outfile, level)
-            outfile.write('<%sAuthorIVORN>%s</%sAuthorIVORN>\n' % (namespace_, self.format_string(
-                quote_xml(self.AuthorIVORN).encode(ExternalEncoding), input_name='AuthorIVORN'), namespace_))
+            outfile.write(
+                "<%sAuthorIVORN>%s</%sAuthorIVORN>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(self.AuthorIVORN), input_name="AuthorIVORN"
+                    ),
+                    namespace_,
+                )
+            )
         if self.Date is not None:
             showIndent(outfile, level)
-            outfile.write('<%sDate>%s</%sDate>\n' % (
-            namespace_, self.format_string(quote_xml(self.Date).encode(ExternalEncoding), input_name='Date'),
-            namespace_))
+            outfile.write(
+                "<%sDate>%s</%sDate>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Date), input_name="Date"),
+                    namespace_,
+                )
+            )
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (namespace_, self.format_string(
-                quote_xml(self.Description).encode(ExternalEncoding), input_name='Description'), namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(self.Description), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         if self.Reference:
-            self.Reference.export(outfile, level, namespace_, name_='Reference')
+            self.Reference.export(outfile, level, namespace_, name_="Reference")
         if self.Author:
-            self.Author.export(outfile, level, namespace_, name_='Author')
+            self.Author.export(outfile, level, namespace_, name_="Author")
 
     def hasContent_(self):
         if (
-                self.AuthorIVORN is not None or
-                self.Date is not None or
-                self.Description is not None or
-                self.Reference is not None or
-                self.Author is not None
+            self.AuthorIVORN is not None
+            or self.Date is not None
+            or self.Description is not None
+            or self.Reference is not None
+            or self.Author is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Who'):
+    def exportLiteral(self, outfile, level, name_="Who"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -691,25 +773,25 @@ class Who(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.AuthorIVORN is not None:
             showIndent(outfile, level)
-            outfile.write('AuthorIVORN=%s,\n' % quote_python(self.AuthorIVORN).encode(ExternalEncoding))
+            outfile.write("AuthorIVORN=%s,\n" % quote_python(self.AuthorIVORN))
         if self.Date is not None:
             showIndent(outfile, level)
-            outfile.write('Date=%s,\n' % quote_python(self.Date).encode(ExternalEncoding))
+            outfile.write("Date=%s,\n" % quote_python(self.Date))
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('Description=%s,\n' % quote_python(self.Description).encode(ExternalEncoding))
+            outfile.write("Description=%s,\n" % quote_python(self.Description))
         if self.Reference is not None:
             showIndent(outfile, level)
-            outfile.write('Reference=model_.Reference(\n')
+            outfile.write("Reference=model_.Reference(\n")
             self.Reference.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Author is not None:
             showIndent(outfile, level)
-            outfile.write('Author=model_.Author(\n')
+            outfile.write("Author=model_.Author(\n")
             self.Author.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -721,20 +803,20 @@ class Who(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'AuthorIVORN':
+        if nodeName_ == "AuthorIVORN":
             AuthorIVORN_ = child_.text
             self.AuthorIVORN = AuthorIVORN_
-        elif nodeName_ == 'Date':
+        elif nodeName_ == "Date":
             Date_ = child_.text
             self.Date = Date_
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description = Description_
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.set_Reference(obj_)
-        elif nodeName_ == 'Author':
+        elif nodeName_ == "Author":
             obj_ = Author.factory()
             obj_.build(child_)
             self.set_Author(obj_)
@@ -748,11 +830,20 @@ class Author(GeneratedsSuper):
     organization responsible for the packet can have a title, short
     name or acronym, and a logo. A contact person has a name, email,
     and phone number. Other contributors can also be noted."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, title=None, shortName=None, logoURL=None, contactName=None, contactEmail=None, contactPhone=None,
-                 contributor=None):
+    def __init__(
+        self,
+        title=None,
+        shortName=None,
+        logoURL=None,
+        contactName=None,
+        contactEmail=None,
+        contactPhone=None,
+        contributor=None,
+    ):
         if title is None:
             self.title = []
         else:
@@ -874,70 +965,123 @@ class Author(GeneratedsSuper):
     def insert_contributor(self, index, value):
         self.contributor[index] = value
 
-    def export(self, outfile, level, namespace_='', name_='Author', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Author", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Author')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Author")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Author'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Author"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Author'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Author"):
         for title_ in self.title:
             showIndent(outfile, level)
-            outfile.write('<%stitle>%s</%stitle>\n' % (
-            namespace_, self.format_string(quote_xml(title_).encode(ExternalEncoding), input_name='title'), namespace_))
+            outfile.write(
+                "<%stitle>%s</%stitle>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(title_), input_name="title"),
+                    namespace_,
+                )
+            )
         for shortName_ in self.shortName:
             showIndent(outfile, level)
-            outfile.write('<%sshortName>%s</%sshortName>\n' % (
-            namespace_, self.format_string(quote_xml(shortName_).encode(ExternalEncoding), input_name='shortName'),
-            namespace_))
+            outfile.write(
+                "<%sshortName>%s</%sshortName>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(shortName_), input_name="shortName"),
+                    namespace_,
+                )
+            )
         for logoURL_ in self.logoURL:
             showIndent(outfile, level)
-            outfile.write('<%slogoURL>%s</%slogoURL>\n' % (
-            namespace_, self.format_string(quote_xml(logoURL_).encode(ExternalEncoding), input_name='logoURL'),
-            namespace_))
+            outfile.write(
+                "<%slogoURL>%s</%slogoURL>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(logoURL_), input_name="logoURL"),
+                    namespace_,
+                )
+            )
         for contactName_ in self.contactName:
             showIndent(outfile, level)
-            outfile.write('<%scontactName>%s</%scontactName>\n' % (
-            namespace_, self.format_string(quote_xml(contactName_).encode(ExternalEncoding), input_name='contactName'),
-            namespace_))
+            outfile.write(
+                "<%scontactName>%s</%scontactName>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(contactName_), input_name="contactName"
+                    ),
+                    namespace_,
+                )
+            )
         for contactEmail_ in self.contactEmail:
             showIndent(outfile, level)
-            outfile.write('<%scontactEmail>%s</%scontactEmail>\n' % (namespace_, self.format_string(
-                quote_xml(contactEmail_).encode(ExternalEncoding), input_name='contactEmail'), namespace_))
+            outfile.write(
+                "<%scontactEmail>%s</%scontactEmail>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(contactEmail_), input_name="contactEmail"
+                    ),
+                    namespace_,
+                )
+            )
         for contactPhone_ in self.contactPhone:
             showIndent(outfile, level)
-            outfile.write('<%scontactPhone>%s</%scontactPhone>\n' % (namespace_, self.format_string(
-                quote_xml(contactPhone_).encode(ExternalEncoding), input_name='contactPhone'), namespace_))
+            outfile.write(
+                "<%scontactPhone>%s</%scontactPhone>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(contactPhone_), input_name="contactPhone"
+                    ),
+                    namespace_,
+                )
+            )
         for contributor_ in self.contributor:
             showIndent(outfile, level)
-            outfile.write('<%scontributor>%s</%scontributor>\n' % (
-            namespace_, self.format_string(quote_xml(contributor_).encode(ExternalEncoding), input_name='contributor'),
-            namespace_))
+            outfile.write(
+                "<%scontributor>%s</%scontributor>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(contributor_), input_name="contributor"
+                    ),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
         if (
-                self.title or
-                self.shortName or
-                self.logoURL or
-                self.contactName or
-                self.contactEmail or
-                self.contactPhone or
-                self.contributor
+            self.title
+            or self.shortName
+            or self.logoURL
+            or self.contactName
+            or self.contactEmail
+            or self.contactPhone
+            or self.contributor
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Author'):
+    def exportLiteral(self, outfile, level, name_="Author"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -948,68 +1092,68 @@ class Author(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('title=[\n')
+        outfile.write("title=[\n")
         level += 1
         for title_ in self.title:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(title_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(title_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('shortName=[\n')
+        outfile.write("shortName=[\n")
         level += 1
         for shortName_ in self.shortName:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(shortName_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(shortName_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('logoURL=[\n')
+        outfile.write("logoURL=[\n")
         level += 1
         for logoURL_ in self.logoURL:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(logoURL_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(logoURL_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('contactName=[\n')
+        outfile.write("contactName=[\n")
         level += 1
         for contactName_ in self.contactName:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(contactName_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(contactName_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('contactEmail=[\n')
+        outfile.write("contactEmail=[\n")
         level += 1
         for contactEmail_ in self.contactEmail:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(contactEmail_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(contactEmail_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('contactPhone=[\n')
+        outfile.write("contactPhone=[\n")
         level += 1
         for contactPhone_ in self.contactPhone:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(contactPhone_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(contactPhone_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('contributor=[\n')
+        outfile.write("contributor=[\n")
         level += 1
         for contributor_ in self.contributor:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(contributor_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(contributor_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -1021,25 +1165,25 @@ class Author(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'title':
+        if nodeName_ == "title":
             title_ = child_.text
             self.title.append(title_)
-        elif nodeName_ == 'shortName':
+        elif nodeName_ == "shortName":
             shortName_ = child_.text
             self.shortName.append(shortName_)
-        elif nodeName_ == 'logoURL':
+        elif nodeName_ == "logoURL":
             logoURL_ = child_.text
             self.logoURL.append(logoURL_)
-        elif nodeName_ == 'contactName':
+        elif nodeName_ == "contactName":
             contactName_ = child_.text
             self.contactName.append(contactName_)
-        elif nodeName_ == 'contactEmail':
+        elif nodeName_ == "contactEmail":
             contactEmail_ = child_.text
             self.contactEmail.append(contactEmail_)
-        elif nodeName_ == 'contactPhone':
+        elif nodeName_ == "contactPhone":
             contactPhone_ = child_.text
             self.contactPhone.append(contactPhone_)
-        elif nodeName_ == 'contributor':
+        elif nodeName_ == "contributor":
             contributor_ = child_.text
             self.contributor.append(contributor_)
 
@@ -1053,10 +1197,13 @@ class What(GeneratedsSuper):
     There can be Params, that may be in Groups, and Tables, and
     simpleTimeSeries. There can also be Description and Reference as
     with most VOEvent elements."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, Param=None, Group=None, Table=None, Description=None, Reference=None):
+    def __init__(
+        self, Param=None, Group=None, Table=None, Description=None, Reference=None
+    ):
         if Param is None:
             self.Param = []
         else:
@@ -1146,49 +1293,57 @@ class What(GeneratedsSuper):
     def insert_Reference(self, index, value):
         self.Reference[index] = value
 
-    def export(self, outfile, level, namespace_='', name_='What', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="What", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='What')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="What")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='What'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="What"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='What'):
+    def exportChildren(self, outfile, level, namespace_="", name_="What"):
         for Param_ in self.Param:
-            Param_.export(outfile, level, namespace_, name_='Param')
+            Param_.export(outfile, level, namespace_, name_="Param")
         for Group_ in self.Group:
-            Group_.export(outfile, level, namespace_, name_='Group')
+            Group_.export(outfile, level, namespace_, name_="Group")
         for Table_ in self.Table:
-            Table_.export(outfile, level, namespace_, name_='Table')
+            Table_.export(outfile, level, namespace_, name_="Table")
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.Param or
-                self.Group or
-                self.Table or
-                self.Description or
-                self.Reference
-        ):
+        if self.Param or self.Group or self.Table or self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='What'):
+    def exportLiteral(self, outfile, level, name_="What"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -1199,62 +1354,62 @@ class What(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Param=[\n')
+        outfile.write("Param=[\n")
         level += 1
         for Param_ in self.Param:
             showIndent(outfile, level)
-            outfile.write('model_.Param(\n')
+            outfile.write("model_.Param(\n")
             Param_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Group=[\n')
+        outfile.write("Group=[\n")
         level += 1
         for Group_ in self.Group:
             showIndent(outfile, level)
-            outfile.write('model_.Group(\n')
+            outfile.write("model_.Group(\n")
             Group_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Table=[\n')
+        outfile.write("Table=[\n")
         level += 1
         for Table_ in self.Table:
             showIndent(outfile, level)
-            outfile.write('model_.Table(\n')
+            outfile.write("model_.Table(\n")
             Table_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -1266,22 +1421,22 @@ class What(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Param':
+        if nodeName_ == "Param":
             obj_ = Param.factory()
             obj_.build(child_)
             self.Param.append(obj_)
-        elif nodeName_ == 'Group':
+        elif nodeName_ == "Group":
             obj_ = Group.factory()
             obj_.build(child_)
             self.Group.append(obj_)
-        elif nodeName_ == 'Table':
+        elif nodeName_ == "Table":
             obj_ = Table.factory()
             obj_.build(child_)
             self.Table.append(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -1293,11 +1448,22 @@ class What(GeneratedsSuper):
 class Param(GeneratedsSuper):
     """What/Param definition. A Param has name, value, ucd, unit, dataType;
     and may have Description and Reference."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, name=None, dataType='string', value=None, utype=None, ucd=None, unit=None, Description=None,
-                 Reference=None, Value=None):
+    def __init__(
+        self,
+        name=None,
+        dataType="string",
+        value=None,
+        utype=None,
+        ucd=None,
+        unit=None,
+        Description=None,
+        Reference=None,
+        Value=None,
+    ):
         self.name = _cast(None, name)
         self.dataType = _cast(None, dataType)
         self.value = _cast(None, value)
@@ -1392,62 +1558,87 @@ class Param(GeneratedsSuper):
     def set_unit(self, unit):
         self.unit = unit
 
-    def export(self, outfile, level, namespace_='', name_='Param', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Param", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Param')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Param")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Param'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Param"):
         if self.name is not None:
             outfile.write(
-                ' name=%s' % (self.format_string(quote_attrib(self.name).encode(ExternalEncoding), input_name='name'),))
+                " name=%s"
+                % (self.format_string(quote_attrib(self.name), input_name="name"),)
+            )
         if self.dataType is not None:
-            outfile.write(' dataType=%s' % (quote_attrib(self.dataType),))
+            outfile.write(" dataType=%s" % (quote_attrib(self.dataType),))
         if self.value is not None:
-            outfile.write(' value=%s' % (
-            self.format_string(quote_attrib(self.value).encode(ExternalEncoding), input_name='value'),))
+            outfile.write(
+                " value=%s"
+                % (self.format_string(quote_attrib(self.value), input_name="value"),)
+            )
         if self.utype is not None:
-            outfile.write(' utype=%s' % (
-            self.format_string(quote_attrib(self.utype).encode(ExternalEncoding), input_name='utype'),))
+            outfile.write(
+                " utype=%s"
+                % (self.format_string(quote_attrib(self.utype), input_name="utype"),)
+            )
         if self.ucd is not None:
             outfile.write(
-                ' ucd=%s' % (self.format_string(quote_attrib(self.ucd).encode(ExternalEncoding), input_name='ucd'),))
+                " ucd=%s"
+                % (self.format_string(quote_attrib(self.ucd), input_name="ucd"),)
+            )
         if self.unit is not None:
             outfile.write(
-                ' unit=%s' % (self.format_string(quote_attrib(self.unit).encode(ExternalEncoding), input_name='unit'),))
+                " unit=%s"
+                % (self.format_string(quote_attrib(self.unit), input_name="unit"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Param'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Param"):
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
         if self.Value is not None:
             showIndent(outfile, level)
-            outfile.write('<%sValue>%s</%sValue>\n' % (
-            namespace_, self.format_string(quote_xml(self.Value).encode(ExternalEncoding), input_name='Value'),
-            namespace_))
+            outfile.write(
+                "<%sValue>%s</%sValue>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Value), input_name="Value"),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
-        if (
-                self.Description or
-                self.Reference or
-                self.Value is not None
-        ):
+        if self.Description or self.Reference or self.Value is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Param'):
+    def exportLiteral(self, outfile, level, name_="Param"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -1475,29 +1666,29 @@ class Param(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         if self.Value is not None:
             showIndent(outfile, level)
-            outfile.write('Value=%s,\n' % quote_python(self.Value).encode(ExternalEncoding))
+            outfile.write("Value=%s,\n" % quote_python(self.Value))
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -1506,35 +1697,35 @@ class Param(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('name')
+        value = attrs.get("name")
         if value is not None:
             self.name = value
-        value = attrs.get('dataType')
+        value = attrs.get("dataType")
         if value is not None:
             self.dataType = value
             self.validate_dataType(self.dataType)  # validate type dataType
-        value = attrs.get('value')
+        value = attrs.get("value")
         if value is not None:
             self.value = value
-        value = attrs.get('utype')
+        value = attrs.get("utype")
         if value is not None:
             self.utype = value
-        value = attrs.get('ucd')
+        value = attrs.get("ucd")
         if value is not None:
             self.ucd = value
-        value = attrs.get('unit')
+        value = attrs.get("unit")
         if value is not None:
             self.unit = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Description':
+        if nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
-        elif nodeName_ == 'Value':
+        elif nodeName_ == "Value":
             Value_ = child_.text
             self.Value = Value_
 
@@ -1545,10 +1736,13 @@ class Param(GeneratedsSuper):
 class Group(GeneratedsSuper):
     """What/Group definition: A group is a collection of Params, with name
     and type attributes."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, type_=None, name=None, Param=None, Description=None, Reference=None):
+    def __init__(
+        self, type_=None, name=None, Param=None, Description=None, Reference=None
+    ):
         self.type_ = _cast(None, type_)
         self.name = _cast(None, name)
         if Param is None:
@@ -1620,48 +1814,62 @@ class Group(GeneratedsSuper):
     def set_name(self, name):
         self.name = name
 
-    def export(self, outfile, level, namespace_='', name_='Group', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Group", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Group')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Group")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Group'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Group"):
         if self.type_ is not None:
-            outfile.write(' type=%s' % (
-            self.format_string(quote_attrib(self.type_).encode(ExternalEncoding), input_name='type'),))
+            outfile.write(
+                " type=%s"
+                % (self.format_string(quote_attrib(self.type_), input_name="type"),)
+            )
         if self.name is not None:
             outfile.write(
-                ' name=%s' % (self.format_string(quote_attrib(self.name).encode(ExternalEncoding), input_name='name'),))
+                " name=%s"
+                % (self.format_string(quote_attrib(self.name), input_name="name"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Group'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Group"):
         for Param_ in self.Param:
-            Param_.export(outfile, level, namespace_, name_='Param')
+            Param_.export(outfile, level, namespace_, name_="Param")
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.Param or
-                self.Description or
-                self.Reference
-        ):
+        if self.Param or self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Group'):
+    def exportLiteral(self, outfile, level, name_="Group"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -1677,38 +1885,38 @@ class Group(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Param=[\n')
+        outfile.write("Param=[\n")
         level += 1
         for Param_ in self.Param:
             showIndent(outfile, level)
-            outfile.write('model_.Param(\n')
+            outfile.write("model_.Param(\n")
             Param_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -1717,22 +1925,22 @@ class Group(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('type')
+        value = attrs.get("type")
         if value is not None:
             self.type_ = value
-        value = attrs.get('name')
+        value = attrs.get("name")
         if value is not None:
             self.name = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Param':
+        if nodeName_ == "Param":
             obj_ = Param.factory()
             obj_.build(child_)
             self.Param.append(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -1745,10 +1953,20 @@ class Table(GeneratedsSuper):
     """What/Table definition. This small Table has Fields for the column
     definitions, and Data to hold the table data, with TR for row
     and TD for value of a table cell."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, type_=None, name=None, Description=None, Reference=None, Param=None, Field=None, Data=None):
+    def __init__(
+        self,
+        type_=None,
+        name=None,
+        Description=None,
+        Reference=None,
+        Param=None,
+        Field=None,
+        Data=None,
+    ):
         self.type_ = _cast(None, type_)
         self.name = _cast(None, name)
         if Description is None:
@@ -1843,54 +2061,77 @@ class Table(GeneratedsSuper):
     def set_name(self, name):
         self.name = name
 
-    def export(self, outfile, level, namespace_='', name_='Table', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Table", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Table')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Table")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Table'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Table"):
         if self.type_ is not None:
-            outfile.write(' type=%s' % (
-            self.format_string(quote_attrib(self.type_).encode(ExternalEncoding), input_name='type'),))
+            outfile.write(
+                " type=%s"
+                % (self.format_string(quote_attrib(self.type_), input_name="type"),)
+            )
         if self.name is not None:
             outfile.write(
-                ' name=%s' % (self.format_string(quote_attrib(self.name).encode(ExternalEncoding), input_name='name'),))
+                " name=%s"
+                % (self.format_string(quote_attrib(self.name), input_name="name"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Table'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Table"):
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
         for Param_ in self.Param:
-            Param_.export(outfile, level, namespace_, name_='Param')
+            Param_.export(outfile, level, namespace_, name_="Param")
         for Field_ in self.Field:
-            Field_.export(outfile, level, namespace_, name_='Field')
+            Field_.export(outfile, level, namespace_, name_="Field")
         if self.Data:
-            self.Data.export(outfile, level, namespace_, name_='Data', )
+            self.Data.export(
+                outfile,
+                level,
+                namespace_,
+                name_="Data",
+            )
 
     def hasContent_(self):
         if (
-                self.Description or
-                self.Reference or
-                self.Param or
-                self.Field or
-                self.Data is not None
+            self.Description
+            or self.Reference
+            or self.Param
+            or self.Field
+            or self.Data is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Table'):
+    def exportLiteral(self, outfile, level, name_="Table"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -1906,56 +2147,56 @@ class Table(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Param=[\n')
+        outfile.write("Param=[\n")
         level += 1
         for Param_ in self.Param:
             showIndent(outfile, level)
-            outfile.write('model_.Param(\n')
+            outfile.write("model_.Param(\n")
             Param_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Field=[\n')
+        outfile.write("Field=[\n")
         level += 1
         for Field_ in self.Field:
             showIndent(outfile, level)
-            outfile.write('model_.Field(\n')
+            outfile.write("model_.Field(\n")
             Field_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         if self.Data is not None:
             showIndent(outfile, level)
-            outfile.write('Data=model_.Data(\n')
+            outfile.write("Data=model_.Data(\n")
             self.Data.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -1964,30 +2205,30 @@ class Table(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('type')
+        value = attrs.get("type")
         if value is not None:
             self.type_ = value
-        value = attrs.get('name')
+        value = attrs.get("name")
         if value is not None:
             self.name = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Description':
+        if nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
-        elif nodeName_ == 'Param':
+        elif nodeName_ == "Param":
             obj_ = Param.factory()
             obj_.build(child_)
             self.Param.append(obj_)
-        elif nodeName_ == 'Field':
+        elif nodeName_ == "Field":
             obj_ = Field.factory()
             obj_.build(child_)
             self.Field.append(obj_)
-        elif nodeName_ == 'Data':
+        elif nodeName_ == "Data":
             obj_ = Data.factory()
             obj_.build(child_)
             self.set_Data(obj_)
@@ -2000,7 +2241,16 @@ class Field(GeneratedsSuper):
     subclass = None
     superclass = None
 
-    def __init__(self, dataType='string', utype=None, ucd=None, name=None, unit=None, Description=None, Reference=None):
+    def __init__(
+        self,
+        dataType="string",
+        utype=None,
+        ucd=None,
+        name=None,
+        unit=None,
+        Description=None,
+        Reference=None,
+    ):
         self.dataType = _cast(None, dataType)
         self.utype = _cast(None, utype)
         self.ucd = _cast(None, ucd)
@@ -2081,53 +2331,72 @@ class Field(GeneratedsSuper):
     def set_unit(self, unit):
         self.unit = unit
 
-    def export(self, outfile, level, namespace_='', name_='Field', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Field", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Field')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Field")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Field'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Field"):
         if self.dataType is not None:
-            outfile.write(' dataType=%s' % (quote_attrib(self.dataType),))
+            outfile.write(" dataType=%s" % (quote_attrib(self.dataType),))
         if self.utype is not None:
-            outfile.write(' utype=%s' % (
-            self.format_string(quote_attrib(self.utype).encode(ExternalEncoding), input_name='utype'),))
+            outfile.write(
+                " utype=%s"
+                % (self.format_string(quote_attrib(self.utype), input_name="utype"),)
+            )
         if self.ucd is not None:
             outfile.write(
-                ' ucd=%s' % (self.format_string(quote_attrib(self.ucd).encode(ExternalEncoding), input_name='ucd'),))
+                " ucd=%s"
+                % (self.format_string(quote_attrib(self.ucd), input_name="ucd"),)
+            )
         if self.name is not None:
             outfile.write(
-                ' name=%s' % (self.format_string(quote_attrib(self.name).encode(ExternalEncoding), input_name='name'),))
+                " name=%s"
+                % (self.format_string(quote_attrib(self.name), input_name="name"),)
+            )
         if self.unit is not None:
             outfile.write(
-                ' unit=%s' % (self.format_string(quote_attrib(self.unit).encode(ExternalEncoding), input_name='unit'),))
+                " unit=%s"
+                % (self.format_string(quote_attrib(self.unit), input_name="unit"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Field'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Field"):
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.Description or
-                self.Reference
-        ):
+        if self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Field'):
+    def exportLiteral(self, outfile, level, name_="Field"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2152,26 +2421,26 @@ class Field(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2180,28 +2449,28 @@ class Field(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('dataType')
+        value = attrs.get("dataType")
         if value is not None:
             self.dataType = value
             self.validate_dataType(self.dataType)  # validate type dataType
-        value = attrs.get('utype')
+        value = attrs.get("utype")
         if value is not None:
             self.utype = value
-        value = attrs.get('ucd')
+        value = attrs.get("ucd")
         if value is not None:
             self.ucd = value
-        value = attrs.get('name')
+        value = attrs.get("name")
         if value is not None:
             self.name = value
-        value = attrs.get('unit')
+        value = attrs.get("unit")
         if value is not None:
             self.unit = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Description':
+        if nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -2240,34 +2509,39 @@ class Data(GeneratedsSuper):
     def insert_TR(self, index, value):
         self.TR[index] = value
 
-    def export(self, outfile, level, namespace_='', name_='Data', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Data", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Data')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Data")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Data'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Data"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Data'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Data"):
         for TR_ in self.TR:
-            TR_.export(outfile, level, namespace_, name_='TR')
+            TR_.export(outfile, level, namespace_, name_="TR")
 
     def hasContent_(self):
-        if (
-                self.TR
-        ):
+        if self.TR:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Data'):
+    def exportLiteral(self, outfile, level, name_="Data"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2278,17 +2552,17 @@ class Data(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('TR=[\n')
+        outfile.write("TR=[\n")
         level += 1
         for TR_ in self.TR:
             showIndent(outfile, level)
-            outfile.write('model_.TR(\n')
+            outfile.write("model_.TR(\n")
             TR_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2300,7 +2574,7 @@ class Data(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'TR':
+        if nodeName_ == "TR":
             obj_ = TR.factory()
             obj_.build(child_)
             self.TR.append(obj_)
@@ -2339,36 +2613,47 @@ class TR(GeneratedsSuper):
     def insert_TD(self, index, value):
         self.TD[index] = value
 
-    def export(self, outfile, level, namespace_='', name_='TR', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="TR", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='TR')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="TR")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='TR'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="TR"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='TR'):
+    def exportChildren(self, outfile, level, namespace_="", name_="TR"):
         for TD_ in self.TD:
             showIndent(outfile, level)
-            outfile.write('<%sTD>%s</%sTD>\n' % (
-            namespace_, self.format_string(quote_xml(TD_).encode(ExternalEncoding), input_name='TD'), namespace_))
+            outfile.write(
+                "<%sTD>%s</%sTD>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(TD_), input_name="TD"),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
-        if (
-                self.TD
-        ):
+        if self.TD:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='TR'):
+    def exportLiteral(self, outfile, level, name_="TR"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2379,14 +2664,14 @@ class TR(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('TD=[\n')
+        outfile.write("TD=[\n")
         level += 1
         for TD_ in self.TD:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(TD_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(TD_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2398,7 +2683,7 @@ class TR(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'TD':
+        if nodeName_ == "TD":
             TD_ = child_.text
             self.TD.append(TD_)
 
@@ -2410,6 +2695,7 @@ class WhereWhen(GeneratedsSuper):
     """WhereWhen: Space-Time Coordinates. Lots and lots of elements here,
     but the import is that each event has these: observatory,
     coord_system, time, timeError, longitude, latitude, posError."""
+
     subclass = None
     superclass = None
 
@@ -2469,45 +2755,63 @@ class WhereWhen(GeneratedsSuper):
     def set_id(self, id):
         self.id = id
 
-    def export(self, outfile, level, namespace_='', name_='WhereWhen', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="WhereWhen", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='WhereWhen')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="WhereWhen")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='WhereWhen'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="WhereWhen"):
         if self.id is not None:
             outfile.write(
-                ' id=%s' % (self.format_string(quote_attrib(self.id).encode(ExternalEncoding), input_name='id'),))
+                " id=%s" % (self.format_string(quote_attrib(self.id), input_name="id"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='WhereWhen'):
+    def exportChildren(self, outfile, level, namespace_="", name_="WhereWhen"):
         if self.ObsDataLocation:
-            self.ObsDataLocation.export(outfile, level, namespace_, name_='ObsDataLocation', )
+            self.ObsDataLocation.export(
+                outfile,
+                level,
+                namespace_,
+                name_="ObsDataLocation",
+            )
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.ObsDataLocation is not None or
-                self.Description or
-                self.Reference
-        ):
+        if self.ObsDataLocation is not None or self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='WhereWhen'):
+    def exportLiteral(self, outfile, level, name_="WhereWhen"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2521,31 +2825,31 @@ class WhereWhen(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.ObsDataLocation is not None:
             showIndent(outfile, level)
-            outfile.write('ObsDataLocation=model_.ObsDataLocation(\n')
+            outfile.write("ObsDataLocation=model_.ObsDataLocation(\n")
             self.ObsDataLocation.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2554,19 +2858,19 @@ class WhereWhen(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('id')
+        value = attrs.get("id")
         if value is not None:
             self.id = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'ObsDataLocation':
+        if nodeName_ == "ObsDataLocation":
             obj_ = ObsDataLocation.factory()
             obj_.build(child_)
             self.set_ObsDataLocation(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -2577,6 +2881,7 @@ class WhereWhen(GeneratedsSuper):
 
 class ObsDataLocation(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -2604,37 +2909,53 @@ class ObsDataLocation(GeneratedsSuper):
     def set_ObservationLocation(self, ObservationLocation):
         self.ObservationLocation = ObservationLocation
 
-    def export(self, outfile, level, namespace_='', name_='ObsDataLocation', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="ObsDataLocation", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='ObsDataLocation')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="ObsDataLocation")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='ObsDataLocation'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="ObsDataLocation"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='ObsDataLocation'):
+    def exportChildren(self, outfile, level, namespace_="", name_="ObsDataLocation"):
         if self.ObservatoryLocation:
-            self.ObservatoryLocation.export(outfile, level, namespace_, name_='ObservatoryLocation', )
+            self.ObservatoryLocation.export(
+                outfile,
+                level,
+                namespace_,
+                name_="ObservatoryLocation",
+            )
         if self.ObservationLocation:
-            self.ObservationLocation.export(outfile, level, namespace_, name_='ObservationLocation', )
+            self.ObservationLocation.export(
+                outfile,
+                level,
+                namespace_,
+                name_="ObservationLocation",
+            )
 
     def hasContent_(self):
-        if (
-                self.ObservatoryLocation is not None or
-                self.ObservationLocation is not None
-        ):
+        if self.ObservatoryLocation is not None or self.ObservationLocation is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='ObsDataLocation'):
+    def exportLiteral(self, outfile, level, name_="ObsDataLocation"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2646,16 +2967,16 @@ class ObsDataLocation(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.ObservatoryLocation is not None:
             showIndent(outfile, level)
-            outfile.write('ObservatoryLocation=model_.ObservatoryLocation(\n')
+            outfile.write("ObservatoryLocation=model_.ObservatoryLocation(\n")
             self.ObservatoryLocation.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.ObservationLocation is not None:
             showIndent(outfile, level)
-            outfile.write('ObservationLocation=model_.ObservationLocation(\n')
+            outfile.write("ObservationLocation=model_.ObservationLocation(\n")
             self.ObservationLocation.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2667,11 +2988,11 @@ class ObsDataLocation(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'ObservatoryLocation':
+        if nodeName_ == "ObservatoryLocation":
             obj_ = ObservatoryLocation.factory()
             obj_.build(child_)
             self.set_ObservatoryLocation(obj_)
-        elif nodeName_ == 'ObservationLocation':
+        elif nodeName_ == "ObservationLocation":
             obj_ = ObservationLocation.factory()
             obj_.build(child_)
             self.set_ObservationLocation(obj_)
@@ -2682,6 +3003,7 @@ class ObsDataLocation(GeneratedsSuper):
 
 class ObservationLocation(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -2709,37 +3031,62 @@ class ObservationLocation(GeneratedsSuper):
     def set_AstroCoords(self, AstroCoords):
         self.AstroCoords = AstroCoords
 
-    def export(self, outfile, level, namespace_='', name_='ObservationLocation', namespacedef_=''):
+    def export(
+        self,
+        outfile,
+        level,
+        namespace_="",
+        name_="ObservationLocation",
+        namespacedef_="",
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='ObservationLocation')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="ObservationLocation")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='ObservationLocation'):
+    def exportAttributes(
+        self, outfile, level, namespace_="", name_="ObservationLocation"
+    ):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='ObservationLocation'):
+    def exportChildren(
+        self, outfile, level, namespace_="", name_="ObservationLocation"
+    ):
         if self.AstroCoordSystem:
-            self.AstroCoordSystem.export(outfile, level, namespace_, name_='AstroCoordSystem', )
+            self.AstroCoordSystem.export(
+                outfile,
+                level,
+                namespace_,
+                name_="AstroCoordSystem",
+            )
         if self.AstroCoords:
-            self.AstroCoords.export(outfile, level, namespace_, name_='AstroCoords', )
+            self.AstroCoords.export(
+                outfile,
+                level,
+                namespace_,
+                name_="AstroCoords",
+            )
 
     def hasContent_(self):
-        if (
-                self.AstroCoordSystem is not None or
-                self.AstroCoords is not None
-        ):
+        if self.AstroCoordSystem is not None or self.AstroCoords is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='ObservationLocation'):
+    def exportLiteral(self, outfile, level, name_="ObservationLocation"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2751,16 +3098,16 @@ class ObservationLocation(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.AstroCoordSystem is not None:
             showIndent(outfile, level)
-            outfile.write('AstroCoordSystem=model_.AstroCoordSystem(\n')
+            outfile.write("AstroCoordSystem=model_.AstroCoordSystem(\n")
             self.AstroCoordSystem.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.AstroCoords is not None:
             showIndent(outfile, level)
-            outfile.write('AstroCoords=model_.AstroCoords(\n')
+            outfile.write("AstroCoords=model_.AstroCoords(\n")
             self.AstroCoords.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2772,11 +3119,11 @@ class ObservationLocation(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'AstroCoordSystem':
+        if nodeName_ == "AstroCoordSystem":
             obj_ = AstroCoordSystem.factory()
             obj_.build(child_)
             self.set_AstroCoordSystem(obj_)
-        elif nodeName_ == 'AstroCoords':
+        elif nodeName_ == "AstroCoords":
             obj_ = AstroCoords.factory()
             obj_.build(child_)
             self.set_AstroCoords(obj_)
@@ -2787,6 +3134,7 @@ class ObservationLocation(GeneratedsSuper):
 
 class AstroCoordSystem(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -2818,34 +3166,41 @@ class AstroCoordSystem(GeneratedsSuper):
     def set_valueOf_(self, valueOf_):
         self.valueOf_ = valueOf_
 
-    def export(self, outfile, level, namespace_='', name_='AstroCoordSystem', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="AstroCoordSystem", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='AstroCoordSystem')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="AstroCoordSystem")
         if self.hasContent_():
-            outfile.write('>')
+            outfile.write(">")
             outfile.write(self.valueOf_)
             self.exportChildren(outfile, level + 1, namespace_, name_)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='AstroCoordSystem'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="AstroCoordSystem"):
         if self.id is not None:
-            outfile.write(' id=%s' % (quote_attrib(self.id),))
+            outfile.write(" id=%s" % (quote_attrib(self.id),))
 
-    def exportChildren(self, outfile, level, namespace_='', name_='AstroCoordSystem'):
+    def exportChildren(self, outfile, level, namespace_="", name_="AstroCoordSystem"):
         pass
 
     def hasContent_(self):
-        if (
-                self.valueOf_
-        ):
+        if self.valueOf_:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='AstroCoordSystem'):
+    def exportLiteral(self, outfile, level, name_="AstroCoordSystem"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2868,7 +3223,7 @@ class AstroCoordSystem(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('id')
+        value = attrs.get("id")
         if value is not None:
             self.id = value
             self.validate_idValues(self.id)  # validate type idValues
@@ -2882,10 +3237,13 @@ class AstroCoordSystem(GeneratedsSuper):
 
 class AstroCoords(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
-    def __init__(self, coord_system_id=None, Time=None, Position2D=None, Position3D=None):
+    def __init__(
+        self, coord_system_id=None, Time=None, Position2D=None, Position3D=None
+    ):
         self.coord_system_id = _cast(None, coord_system_id)
         self.Time = Time
         self.Position2D = Position2D
@@ -2927,41 +3285,50 @@ class AstroCoords(GeneratedsSuper):
         # Validate type idValues, a restriction on xs:string.
         pass
 
-    def export(self, outfile, level, namespace_='', name_='AstroCoords', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="AstroCoords", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='AstroCoords')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="AstroCoords")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='AstroCoords'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="AstroCoords"):
         if self.coord_system_id is not None:
-            outfile.write(' coord_system_id=%s' % (quote_attrib(self.coord_system_id),))
+            outfile.write(" coord_system_id=%s" % (quote_attrib(self.coord_system_id),))
 
-    def exportChildren(self, outfile, level, namespace_='', name_='AstroCoords'):
+    def exportChildren(self, outfile, level, namespace_="", name_="AstroCoords"):
         if self.Time:
-            self.Time.export(outfile, level, namespace_, name_='Time')
+            self.Time.export(outfile, level, namespace_, name_="Time")
         if self.Position2D:
-            self.Position2D.export(outfile, level, namespace_, name_='Position2D')
+            self.Position2D.export(outfile, level, namespace_, name_="Position2D")
         if self.Position3D:
-            self.Position3D.export(outfile, level, namespace_, name_='Position3D')
+            self.Position3D.export(outfile, level, namespace_, name_="Position3D")
 
     def hasContent_(self):
         if (
-                self.Time is not None or
-                self.Position2D is not None or
-                self.Position3D is not None
+            self.Time is not None
+            or self.Position2D is not None
+            or self.Position3D is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='AstroCoords'):
+    def exportLiteral(self, outfile, level, name_="AstroCoords"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -2975,22 +3342,22 @@ class AstroCoords(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.Time is not None:
             showIndent(outfile, level)
-            outfile.write('Time=model_.Time(\n')
+            outfile.write("Time=model_.Time(\n")
             self.Time.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Position2D is not None:
             showIndent(outfile, level)
-            outfile.write('Position2D=model_.Position2D(\n')
+            outfile.write("Position2D=model_.Position2D(\n")
             self.Position2D.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Position3D is not None:
             showIndent(outfile, level)
-            outfile.write('Position3D=model_.Position3D(\n')
+            outfile.write("Position3D=model_.Position3D(\n")
             self.Position3D.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -2999,21 +3366,21 @@ class AstroCoords(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('coord_system_id')
+        value = attrs.get("coord_system_id")
         if value is not None:
             self.coord_system_id = value
             self.validate_idValues(self.coord_system_id)  # validate type idValues
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Time':
+        if nodeName_ == "Time":
             obj_ = Time.factory()
             obj_.build(child_)
             self.set_Time(obj_)
-        elif nodeName_ == 'Position2D':
+        elif nodeName_ == "Position2D":
             obj_ = Position2D.factory()
             obj_.build(child_)
             self.set_Position2D(obj_)
-        elif nodeName_ == 'Position3D':
+        elif nodeName_ == "Position3D":
             obj_ = Position3D.factory()
             obj_.build(child_)
             self.set_Position3D(obj_)
@@ -3024,6 +3391,7 @@ class AstroCoords(GeneratedsSuper):
 
 class Time(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3058,41 +3426,58 @@ class Time(GeneratedsSuper):
     def set_unit(self, unit):
         self.unit = unit
 
-    def export(self, outfile, level, namespace_='', name_='Time', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Time", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Time')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Time")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Time'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Time"):
         if self.unit is not None:
             outfile.write(
-                ' unit=%s' % (self.format_string(quote_attrib(self.unit).encode(ExternalEncoding), input_name='unit'),))
+                " unit=%s"
+                % (self.format_string(quote_attrib(self.unit), input_name="unit"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Time'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Time"):
         if self.TimeInstant:
-            self.TimeInstant.export(outfile, level, namespace_, name_='TimeInstant', )
+            self.TimeInstant.export(
+                outfile,
+                level,
+                namespace_,
+                name_="TimeInstant",
+            )
         if self.Error is not None:
             showIndent(outfile, level)
             outfile.write(
-                '<%sError>%s</%sError>\n' % (namespace_, self.format_float(self.Error, input_name='Error'), namespace_))
+                "<%sError>%s</%sError>\n"
+                % (
+                    namespace_,
+                    self.format_float(self.Error, input_name="Error"),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
-        if (
-                self.TimeInstant is not None or
-                self.Error is not None
-        ):
+        if self.TimeInstant is not None or self.Error is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Time'):
+    def exportLiteral(self, outfile, level, name_="Time"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3106,13 +3491,13 @@ class Time(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.TimeInstant is not None:
             showIndent(outfile, level)
-            outfile.write('TimeInstant=model_.TimeInstant(\n')
+            outfile.write("TimeInstant=model_.TimeInstant(\n")
             self.TimeInstant.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Error is not None:
             showIndent(outfile, level)
-            outfile.write('Error=%f,\n' % self.Error)
+            outfile.write("Error=%f,\n" % self.Error)
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3121,21 +3506,21 @@ class Time(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('unit')
+        value = attrs.get("unit")
         if value is not None:
             self.unit = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'TimeInstant':
+        if nodeName_ == "TimeInstant":
             obj_ = TimeInstant.factory()
             obj_.build(child_)
             self.set_TimeInstant(obj_)
-        elif nodeName_ == 'Error':
+        elif nodeName_ == "Error":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.Error = fval_
 
 
@@ -3144,6 +3529,7 @@ class Time(GeneratedsSuper):
 
 class TimeInstant(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3164,37 +3550,49 @@ class TimeInstant(GeneratedsSuper):
     def set_ISOTime(self, ISOTime):
         self.ISOTime = ISOTime
 
-    def export(self, outfile, level, namespace_='', name_='TimeInstant', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="TimeInstant", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='TimeInstant')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="TimeInstant")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='TimeInstant'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="TimeInstant"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='TimeInstant'):
+    def exportChildren(self, outfile, level, namespace_="", name_="TimeInstant"):
         if self.ISOTime is not None:
             showIndent(outfile, level)
-            outfile.write('<%sISOTime>%s</%sISOTime>\n' % (
-            namespace_, self.format_string(quote_xml(self.ISOTime).encode(ExternalEncoding), input_name='ISOTime'),
-            namespace_))
+            outfile.write(
+                "<%sISOTime>%s</%sISOTime>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.ISOTime), input_name="ISOTime"),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
-        if (
-                self.ISOTime is not None
-        ):
+        if self.ISOTime is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='TimeInstant'):
+    def exportLiteral(self, outfile, level, name_="TimeInstant"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3206,7 +3604,7 @@ class TimeInstant(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.ISOTime is not None:
             showIndent(outfile, level)
-            outfile.write('ISOTime=%s,\n' % quote_python(self.ISOTime).encode(ExternalEncoding))
+            outfile.write("ISOTime=%s,\n" % quote_python(self.ISOTime))
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3218,7 +3616,7 @@ class TimeInstant(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'ISOTime':
+        if nodeName_ == "ISOTime":
             ISOTime_ = child_.text
             self.ISOTime = ISOTime_
 
@@ -3228,10 +3626,13 @@ class TimeInstant(GeneratedsSuper):
 
 class Position2D(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
-    def __init__(self, unit=None, Name1=None, Name2=None, Value2=None, Error2Radius=None):
+    def __init__(
+        self, unit=None, Name1=None, Name2=None, Value2=None, Error2Radius=None
+    ):
         self.unit = _cast(None, unit)
         self.Name1 = Name1
         self.Name2 = Name2
@@ -3276,53 +3677,85 @@ class Position2D(GeneratedsSuper):
     def set_unit(self, unit):
         self.unit = unit
 
-    def export(self, outfile, level, namespace_='', name_='Position2D', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="Position2D", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Position2D')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Position2D")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Position2D'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Position2D"):
         if self.unit is not None:
             outfile.write(
-                ' unit=%s' % (self.format_string(quote_attrib(self.unit).encode(ExternalEncoding), input_name='unit'),))
+                " unit=%s"
+                % (self.format_string(quote_attrib(self.unit), input_name="unit"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Position2D'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Position2D"):
         if self.Name1 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sName1>%s</%sName1>\n' % (
-            namespace_, self.format_string(quote_xml(self.Name1).encode(ExternalEncoding), input_name='Name1'),
-            namespace_))
+            outfile.write(
+                "<%sName1>%s</%sName1>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Name1), input_name="Name1"),
+                    namespace_,
+                )
+            )
         if self.Name2 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sName2>%s</%sName2>\n' % (
-            namespace_, self.format_string(quote_xml(self.Name2).encode(ExternalEncoding), input_name='Name2'),
-            namespace_))
+            outfile.write(
+                "<%sName2>%s</%sName2>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Name2), input_name="Name2"),
+                    namespace_,
+                )
+            )
         if self.Value2:
-            self.Value2.export(outfile, level, namespace_, name_='Value2', )
+            self.Value2.export(
+                outfile,
+                level,
+                namespace_,
+                name_="Value2",
+            )
         if self.Error2Radius is not None:
             showIndent(outfile, level)
-            outfile.write('<%sError2Radius>%s</%sError2Radius>\n' % (
-            namespace_, self.format_float(self.Error2Radius, input_name='Error2Radius'), namespace_))
+            outfile.write(
+                "<%sError2Radius>%s</%sError2Radius>\n"
+                % (
+                    namespace_,
+                    self.format_float(self.Error2Radius, input_name="Error2Radius"),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
         if (
-                self.Name1 is not None or
-                self.Name2 is not None or
-                self.Value2 is not None or
-                self.Error2Radius is not None
+            self.Name1 is not None
+            or self.Name2 is not None
+            or self.Value2 is not None
+            or self.Error2Radius is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Position2D'):
+    def exportLiteral(self, outfile, level, name_="Position2D"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3336,19 +3769,19 @@ class Position2D(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.Name1 is not None:
             showIndent(outfile, level)
-            outfile.write('Name1=%s,\n' % quote_python(self.Name1).encode(ExternalEncoding))
+            outfile.write("Name1=%s,\n" % quote_python(self.Name1))
         if self.Name2 is not None:
             showIndent(outfile, level)
-            outfile.write('Name2=%s,\n' % quote_python(self.Name2).encode(ExternalEncoding))
+            outfile.write("Name2=%s,\n" % quote_python(self.Name2))
         if self.Value2 is not None:
             showIndent(outfile, level)
-            outfile.write('Value2=model_.Value2(\n')
+            outfile.write("Value2=model_.Value2(\n")
             self.Value2.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.Error2Radius is not None:
             showIndent(outfile, level)
-            outfile.write('Error2Radius=%f,\n' % self.Error2Radius)
+            outfile.write("Error2Radius=%f,\n" % self.Error2Radius)
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3357,27 +3790,27 @@ class Position2D(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('unit')
+        value = attrs.get("unit")
         if value is not None:
             self.unit = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Name1':
+        if nodeName_ == "Name1":
             Name1_ = child_.text
             self.Name1 = Name1_
-        elif nodeName_ == 'Name2':
+        elif nodeName_ == "Name2":
             Name2_ = child_.text
             self.Name2 = Name2_
-        elif nodeName_ == 'Value2':
+        elif nodeName_ == "Value2":
             obj_ = Value2.factory()
             obj_.build(child_)
             self.set_Value2(obj_)
-        elif nodeName_ == 'Error2Radius':
+        elif nodeName_ == "Error2Radius":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.Error2Radius = fval_
 
 
@@ -3386,6 +3819,7 @@ class Position2D(GeneratedsSuper):
 
 class Position3D(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3434,54 +3868,85 @@ class Position3D(GeneratedsSuper):
     def set_unit(self, unit):
         self.unit = unit
 
-    def export(self, outfile, level, namespace_='', name_='Position3D', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="Position3D", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Position3D')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Position3D")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Position3D'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Position3D"):
         if self.unit is not None:
             outfile.write(
-                ' unit=%s' % (self.format_string(quote_attrib(self.unit).encode(ExternalEncoding), input_name='unit'),))
+                " unit=%s"
+                % (self.format_string(quote_attrib(self.unit), input_name="unit"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Position3D'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Position3D"):
         if self.Name1 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sName1>%s</%sName1>\n' % (
-            namespace_, self.format_string(quote_xml(self.Name1).encode(ExternalEncoding), input_name='Name1'),
-            namespace_))
+            outfile.write(
+                "<%sName1>%s</%sName1>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Name1), input_name="Name1"),
+                    namespace_,
+                )
+            )
         if self.Name2 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sName2>%s</%sName2>\n' % (
-            namespace_, self.format_string(quote_xml(self.Name2).encode(ExternalEncoding), input_name='Name2'),
-            namespace_))
+            outfile.write(
+                "<%sName2>%s</%sName2>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Name2), input_name="Name2"),
+                    namespace_,
+                )
+            )
         if self.Name3 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sName3>%s</%sName3>\n' % (
-            namespace_, self.format_string(quote_xml(self.Name3).encode(ExternalEncoding), input_name='Name3'),
-            namespace_))
+            outfile.write(
+                "<%sName3>%s</%sName3>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(self.Name3), input_name="Name3"),
+                    namespace_,
+                )
+            )
         if self.Value3:
-            self.Value3.export(outfile, level, namespace_, name_='Value3', )
+            self.Value3.export(
+                outfile,
+                level,
+                namespace_,
+                name_="Value3",
+            )
 
     def hasContent_(self):
         if (
-                self.Name1 is not None or
-                self.Name2 is not None or
-                self.Name3 is not None or
-                self.Value3 is not None
+            self.Name1 is not None
+            or self.Name2 is not None
+            or self.Name3 is not None
+            or self.Value3 is not None
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Position3D'):
+    def exportLiteral(self, outfile, level, name_="Position3D"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3495,19 +3960,19 @@ class Position3D(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.Name1 is not None:
             showIndent(outfile, level)
-            outfile.write('Name1=%s,\n' % quote_python(self.Name1).encode(ExternalEncoding))
+            outfile.write("Name1=%s,\n" % quote_python(self.Name1))
         if self.Name2 is not None:
             showIndent(outfile, level)
-            outfile.write('Name2=%s,\n' % quote_python(self.Name2).encode(ExternalEncoding))
+            outfile.write("Name2=%s,\n" % quote_python(self.Name2))
         if self.Name3 is not None:
             showIndent(outfile, level)
-            outfile.write('Name3=%s,\n' % quote_python(self.Name3).encode(ExternalEncoding))
+            outfile.write("Name3=%s,\n" % quote_python(self.Name3))
         if self.Value3 is not None:
             showIndent(outfile, level)
-            outfile.write('Value3=model_.Value3(\n')
+            outfile.write("Value3=model_.Value3(\n")
             self.Value3.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3516,21 +3981,21 @@ class Position3D(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('unit')
+        value = attrs.get("unit")
         if value is not None:
             self.unit = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Name1':
+        if nodeName_ == "Name1":
             Name1_ = child_.text
             self.Name1 = Name1_
-        elif nodeName_ == 'Name2':
+        elif nodeName_ == "Name2":
             Name2_ = child_.text
             self.Name2 = Name2_
-        elif nodeName_ == 'Name3':
+        elif nodeName_ == "Name3":
             Name3_ = child_.text
             self.Name3 = Name3_
-        elif nodeName_ == 'Value3':
+        elif nodeName_ == "Value3":
             obj_ = Value3.factory()
             obj_.build(child_)
             self.set_Value3(obj_)
@@ -3541,6 +4006,7 @@ class Position3D(GeneratedsSuper):
 
 class Value2(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3568,39 +4034,49 @@ class Value2(GeneratedsSuper):
     def set_C2(self, C2):
         self.C2 = C2
 
-    def export(self, outfile, level, namespace_='', name_='Value2', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Value2", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Value2')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Value2")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Value2'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Value2"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Value2'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Value2"):
         if self.C1 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sC1>%s</%sC1>\n' % (namespace_, self.format_float(self.C1, input_name='C1'), namespace_))
+            outfile.write(
+                "<%sC1>%s</%sC1>\n"
+                % (namespace_, self.format_float(self.C1, input_name="C1"), namespace_)
+            )
         if self.C2 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sC2>%s</%sC2>\n' % (namespace_, self.format_float(self.C2, input_name='C2'), namespace_))
+            outfile.write(
+                "<%sC2>%s</%sC2>\n"
+                % (namespace_, self.format_float(self.C2, input_name="C2"), namespace_)
+            )
 
     def hasContent_(self):
-        if (
-                self.C1 is not None or
-                self.C2 is not None
-        ):
+        if self.C1 is not None or self.C2 is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Value2'):
+    def exportLiteral(self, outfile, level, name_="Value2"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3612,10 +4088,10 @@ class Value2(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.C1 is not None:
             showIndent(outfile, level)
-            outfile.write('C1=%f,\n' % self.C1)
+            outfile.write("C1=%f,\n" % self.C1)
         if self.C2 is not None:
             showIndent(outfile, level)
-            outfile.write('C2=%f,\n' % self.C2)
+            outfile.write("C2=%f,\n" % self.C2)
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3627,19 +4103,19 @@ class Value2(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'C1':
+        if nodeName_ == "C1":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.C1 = fval_
-        elif nodeName_ == 'C2':
+        elif nodeName_ == "C2":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.C2 = fval_
 
 
@@ -3648,6 +4124,7 @@ class Value2(GeneratedsSuper):
 
 class Value3(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3682,43 +4159,55 @@ class Value3(GeneratedsSuper):
     def set_C3(self, C3):
         self.C3 = C3
 
-    def export(self, outfile, level, namespace_='', name_='Value3', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Value3", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Value3')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Value3")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Value3'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Value3"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Value3'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Value3"):
         if self.C1 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sC1>%s</%sC1>\n' % (namespace_, self.format_float(self.C1, input_name='C1'), namespace_))
+            outfile.write(
+                "<%sC1>%s</%sC1>\n"
+                % (namespace_, self.format_float(self.C1, input_name="C1"), namespace_)
+            )
         if self.C2 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sC2>%s</%sC2>\n' % (namespace_, self.format_float(self.C2, input_name='C2'), namespace_))
+            outfile.write(
+                "<%sC2>%s</%sC2>\n"
+                % (namespace_, self.format_float(self.C2, input_name="C2"), namespace_)
+            )
         if self.C3 is not None:
             showIndent(outfile, level)
-            outfile.write('<%sC3>%s</%sC3>\n' % (namespace_, self.format_float(self.C3, input_name='C3'), namespace_))
+            outfile.write(
+                "<%sC3>%s</%sC3>\n"
+                % (namespace_, self.format_float(self.C3, input_name="C3"), namespace_)
+            )
 
     def hasContent_(self):
-        if (
-                self.C1 is not None or
-                self.C2 is not None or
-                self.C3 is not None
-        ):
+        if self.C1 is not None or self.C2 is not None or self.C3 is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Value3'):
+    def exportLiteral(self, outfile, level, name_="Value3"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3730,13 +4219,13 @@ class Value3(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.C1 is not None:
             showIndent(outfile, level)
-            outfile.write('C1=%f,\n' % self.C1)
+            outfile.write("C1=%f,\n" % self.C1)
         if self.C2 is not None:
             showIndent(outfile, level)
-            outfile.write('C2=%f,\n' % self.C2)
+            outfile.write("C2=%f,\n" % self.C2)
         if self.C3 is not None:
             showIndent(outfile, level)
-            outfile.write('C3=%f,\n' % self.C3)
+            outfile.write("C3=%f,\n" % self.C3)
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3748,26 +4237,26 @@ class Value3(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'C1':
+        if nodeName_ == "C1":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.C1 = fval_
-        elif nodeName_ == 'C2':
+        elif nodeName_ == "C2":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.C2 = fval_
-        elif nodeName_ == 'C3':
+        elif nodeName_ == "C3":
             sval_ = child_.text
             try:
                 fval_ = float(sval_)
-            except (TypeError, ValueError), exp:
-                raise_parse_error(child_, 'requires float or double: %s' % exp)
+            except (TypeError, ValueError) as exp:
+                raise_parse_error(child_, "requires float or double: %s" % exp)
             self.C3 = fval_
 
 
@@ -3776,6 +4265,7 @@ class Value3(GeneratedsSuper):
 
 class ObservatoryLocation(GeneratedsSuper):
     """Part of WhereWhen"""
+
     subclass = None
     superclass = None
 
@@ -3810,39 +4300,57 @@ class ObservatoryLocation(GeneratedsSuper):
     def set_id(self, id):
         self.id = id
 
-    def export(self, outfile, level, namespace_='', name_='ObservatoryLocation', namespacedef_=''):
+    def export(
+        self,
+        outfile,
+        level,
+        namespace_="",
+        name_="ObservatoryLocation",
+        namespacedef_="",
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='ObservatoryLocation')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="ObservatoryLocation")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='ObservatoryLocation'):
+    def exportAttributes(
+        self, outfile, level, namespace_="", name_="ObservatoryLocation"
+    ):
         if self.id is not None:
             outfile.write(
-                ' id=%s' % (self.format_string(quote_attrib(self.id).encode(ExternalEncoding), input_name='id'),))
+                " id=%s" % (self.format_string(quote_attrib(self.id), input_name="id"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='ObservatoryLocation'):
+    def exportChildren(
+        self, outfile, level, namespace_="", name_="ObservatoryLocation"
+    ):
         if self.AstroCoordSystem:
-            self.AstroCoordSystem.export(outfile, level, namespace_, name_='AstroCoordSystem')
+            self.AstroCoordSystem.export(
+                outfile, level, namespace_, name_="AstroCoordSystem"
+            )
         if self.AstroCoords:
-            self.AstroCoords.export(outfile, level, namespace_, name_='AstroCoords')
+            self.AstroCoords.export(outfile, level, namespace_, name_="AstroCoords")
 
     def hasContent_(self):
-        if (
-                self.AstroCoordSystem is not None or
-                self.AstroCoords is not None
-        ):
+        if self.AstroCoordSystem is not None or self.AstroCoords is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='ObservatoryLocation'):
+    def exportLiteral(self, outfile, level, name_="ObservatoryLocation"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3856,16 +4364,16 @@ class ObservatoryLocation(GeneratedsSuper):
     def exportLiteralChildren(self, outfile, level, name_):
         if self.AstroCoordSystem is not None:
             showIndent(outfile, level)
-            outfile.write('AstroCoordSystem=model_.AstroCoordSystem(\n')
+            outfile.write("AstroCoordSystem=model_.AstroCoordSystem(\n")
             self.AstroCoordSystem.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         if self.AstroCoords is not None:
             showIndent(outfile, level)
-            outfile.write('AstroCoords=model_.AstroCoords(\n')
+            outfile.write("AstroCoords=model_.AstroCoords(\n")
             self.AstroCoords.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -3874,16 +4382,16 @@ class ObservatoryLocation(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('id')
+        value = attrs.get("id")
         if value is not None:
             self.id = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'AstroCoordSystem':
+        if nodeName_ == "AstroCoordSystem":
             obj_ = AstroCoordSystem.factory()
             obj_.build(child_)
             self.set_AstroCoordSystem(obj_)
-        elif nodeName_ == 'AstroCoords':
+        elif nodeName_ == "AstroCoords":
             obj_ = AstroCoords.factory()
             obj_.build(child_)
             self.set_AstroCoords(obj_)
@@ -3895,6 +4403,7 @@ class ObservatoryLocation(GeneratedsSuper):
 class How(GeneratedsSuper):
     """How: Instrument Configuration. Built with some Description and
     Reference elements."""
+
     subclass = None
     superclass = None
 
@@ -3940,40 +4449,51 @@ class How(GeneratedsSuper):
     def insert_Reference(self, index, value):
         self.Reference[index] = value
 
-    def export(self, outfile, level, namespace_='', name_='How', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="How", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='How')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="How")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='How'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="How"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='How'):
+    def exportChildren(self, outfile, level, namespace_="", name_="How"):
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.Description or
-                self.Reference
-        ):
+        if self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='How'):
+    def exportLiteral(self, outfile, level, name_="How"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -3984,26 +4504,26 @@ class How(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -4015,10 +4535,10 @@ class How(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Description':
+        if nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -4031,11 +4551,20 @@ class Why(GeneratedsSuper):
     """Why: Initial Scientific Assessment. Can make simple
     Concept/Name/Desc/Ref for the inference or use multiple
     Inference containers for more semantic sophistication."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, importance=None, expires=None, Name=None, Concept=None, Inference=None, Description=None,
-                 Reference=None):
+    def __init__(
+        self,
+        importance=None,
+        expires=None,
+        Name=None,
+        Concept=None,
+        Inference=None,
+        Description=None,
+        Reference=None,
+    ):
         self.importance = _cast(float, importance)
         self.expires = _cast(None, expires)
         if Name is None:
@@ -4139,58 +4668,92 @@ class Why(GeneratedsSuper):
     def set_expires(self, expires):
         self.expires = expires
 
-    def export(self, outfile, level, namespace_='', name_='Why', namespacedef_=''):
+    def export(self, outfile, level, namespace_="", name_="Why", namespacedef_=""):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Why')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Why")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Why'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Why"):
         if self.importance is not None:
-            outfile.write(' importance="%s"' % self.format_float(self.importance, input_name='importance'))
+            outfile.write(
+                ' importance="%s"'
+                % self.format_float(self.importance, input_name="importance")
+            )
         if self.expires is not None:
-            outfile.write(' expires=%s' % (
-            self.format_string(quote_attrib(self.expires).encode(ExternalEncoding), input_name='expires'),))
+            outfile.write(
+                " expires=%s"
+                % (
+                    self.format_string(
+                        quote_attrib(self.expires), input_name="expires"
+                    ),
+                )
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Why'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Why"):
         for Name_ in self.Name:
             showIndent(outfile, level)
-            outfile.write('<%sName>%s</%sName>\n' % (
-            namespace_, self.format_string(quote_xml(Name_).encode(ExternalEncoding), input_name='Name'), namespace_))
+            outfile.write(
+                "<%sName>%s</%sName>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(Name_), input_name="Name"),
+                    namespace_,
+                )
+            )
         for Concept_ in self.Concept:
             showIndent(outfile, level)
-            outfile.write('<%sConcept>%s</%sConcept>\n' % (
-            namespace_, self.format_string(quote_xml(Concept_).encode(ExternalEncoding), input_name='Concept'),
-            namespace_))
+            outfile.write(
+                "<%sConcept>%s</%sConcept>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(Concept_), input_name="Concept"),
+                    namespace_,
+                )
+            )
         for Inference_ in self.Inference:
-            Inference_.export(outfile, level, namespace_, name_='Inference')
+            Inference_.export(outfile, level, namespace_, name_="Inference")
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
         if (
-                self.Name or
-                self.Concept or
-                self.Inference or
-                self.Description or
-                self.Reference
+            self.Name
+            or self.Concept
+            or self.Inference
+            or self.Description
+            or self.Reference
         ):
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Why'):
+    def exportLiteral(self, outfile, level, name_="Why"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -4199,63 +4762,63 @@ class Why(GeneratedsSuper):
     def exportLiteralAttributes(self, outfile, level, name_):
         if self.importance is not None:
             showIndent(outfile, level)
-            outfile.write('importance = %f,\n' % (self.importance,))
+            outfile.write("importance = %f,\n" % (self.importance,))
         if self.expires is not None:
             showIndent(outfile, level)
             outfile.write('expires = "%s",\n' % (self.expires,))
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Name=[\n')
+        outfile.write("Name=[\n")
         level += 1
         for Name_ in self.Name:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Name_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Name_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Concept=[\n')
+        outfile.write("Concept=[\n")
         level += 1
         for Concept_ in self.Concept:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Concept_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Concept_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Inference=[\n')
+        outfile.write("Inference=[\n")
         level += 1
         for Inference_ in self.Inference:
             showIndent(outfile, level)
-            outfile.write('model_.Inference(\n')
+            outfile.write("model_.Inference(\n")
             Inference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -4264,31 +4827,31 @@ class Why(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('importance')
+        value = attrs.get("importance")
         if value is not None:
             try:
                 self.importance = float(value)
-            except ValueError, exp:
-                raise ValueError('Bad float/double attribute (importance): %s' % exp)
-        value = attrs.get('expires')
+            except ValueError as exp:
+                raise ValueError("Bad float/double attribute (importance): %s" % exp)
+        value = attrs.get("expires")
         if value is not None:
             self.expires = value
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Name':
+        if nodeName_ == "Name":
             Name_ = child_.text
             self.Name.append(Name_)
-        elif nodeName_ == 'Concept':
+        elif nodeName_ == "Concept":
             Concept_ = child_.text
             self.Concept.append(Concept_)
-        elif nodeName_ == 'Inference':
+        elif nodeName_ == "Inference":
             obj_ = Inference.factory()
             obj_.build(child_)
             self.Inference.append(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -4300,10 +4863,19 @@ class Why(GeneratedsSuper):
 class Inference(GeneratedsSuper):
     """Why/Inference: A container for a more nuanced expression, including
     relationships and probability."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, relation=None, probability=None, Name=None, Concept=None, Description=None, Reference=None):
+    def __init__(
+        self,
+        relation=None,
+        probability=None,
+        Name=None,
+        Concept=None,
+        Description=None,
+        Reference=None,
+    ):
         self.relation = _cast(None, relation)
         self.probability = _cast(None, probability)
         if Name is None:
@@ -4395,55 +4967,83 @@ class Inference(GeneratedsSuper):
         # Validate type smallFloat, a restriction on xs:float.
         pass
 
-    def export(self, outfile, level, namespace_='', name_='Inference', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="Inference", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Inference')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Inference")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Inference'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Inference"):
         if self.relation is not None:
-            outfile.write(' relation=%s' % (
-            self.format_string(quote_attrib(self.relation).encode(ExternalEncoding), input_name='relation'),))
+            outfile.write(
+                " relation=%s"
+                % (
+                    self.format_string(
+                        quote_attrib(self.relation), input_name="relation"
+                    ),
+                )
+            )
         if self.probability is not None:
-            outfile.write(' probability=%s' % (quote_attrib(self.probability),))
+            outfile.write(" probability=%s" % (quote_attrib(self.probability),))
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Inference'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Inference"):
         for Name_ in self.Name:
             showIndent(outfile, level)
-            outfile.write('<%sName>%s</%sName>\n' % (
-            namespace_, self.format_string(quote_xml(Name_).encode(ExternalEncoding), input_name='Name'), namespace_))
+            outfile.write(
+                "<%sName>%s</%sName>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(Name_), input_name="Name"),
+                    namespace_,
+                )
+            )
         for Concept_ in self.Concept:
             showIndent(outfile, level)
-            outfile.write('<%sConcept>%s</%sConcept>\n' % (
-            namespace_, self.format_string(quote_xml(Concept_).encode(ExternalEncoding), input_name='Concept'),
-            namespace_))
+            outfile.write(
+                "<%sConcept>%s</%sConcept>\n"
+                % (
+                    namespace_,
+                    self.format_string(quote_xml(Concept_), input_name="Concept"),
+                    namespace_,
+                )
+            )
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (
-            namespace_, self.format_string(quote_xml(Description_).encode(ExternalEncoding), input_name='Description'),
-            namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(Description_), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
         for Reference_ in self.Reference:
-            Reference_.export(outfile, level, namespace_, name_='Reference')
+            Reference_.export(outfile, level, namespace_, name_="Reference")
 
     def hasContent_(self):
-        if (
-                self.Name or
-                self.Concept or
-                self.Description or
-                self.Reference
-        ):
+        if self.Name or self.Concept or self.Description or self.Reference:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Inference'):
+    def exportLiteral(self, outfile, level, name_="Inference"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -4455,48 +5055,48 @@ class Inference(GeneratedsSuper):
             outfile.write('relation = "%s",\n' % (self.relation,))
         if self.probability is not None:
             showIndent(outfile, level)
-            outfile.write('probability = %f,\n' % (self.probability,))
+            outfile.write("probability = %f,\n" % (self.probability,))
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('Name=[\n')
+        outfile.write("Name=[\n")
         level += 1
         for Name_ in self.Name:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Name_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Name_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Concept=[\n')
+        outfile.write("Concept=[\n")
         level += 1
         for Concept_ in self.Concept:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Concept_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Concept_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Description=[\n')
+        outfile.write("Description=[\n")
         level += 1
         for Description_ in self.Description:
             showIndent(outfile, level)
-            outfile.write('%s,\n' % quote_python(Description_).encode(ExternalEncoding))
+            outfile.write("%s,\n" % quote_python(Description_))
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         showIndent(outfile, level)
-        outfile.write('Reference=[\n')
+        outfile.write("Reference=[\n")
         level += 1
         for Reference_ in self.Reference:
             showIndent(outfile, level)
-            outfile.write('model_.Reference(\n')
+            outfile.write("model_.Reference(\n")
             Reference_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -4505,25 +5105,25 @@ class Inference(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('relation')
+        value = attrs.get("relation")
         if value is not None:
             self.relation = value
-        value = attrs.get('probability')
+        value = attrs.get("probability")
         if value is not None:
             self.probability = value
             self.validate_smallFloat(self.probability)  # validate type smallFloat
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'Name':
+        if nodeName_ == "Name":
             Name_ = child_.text
             self.Name.append(Name_)
-        elif nodeName_ == 'Concept':
+        elif nodeName_ == "Concept":
             Concept_ = child_.text
             self.Concept.append(Concept_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description.append(Description_)
-        elif nodeName_ == 'Reference':
+        elif nodeName_ == "Reference":
             obj_ = Reference.factory()
             obj_.build(child_)
             self.Reference.append(obj_)
@@ -4536,6 +5136,7 @@ class Citations(GeneratedsSuper):
     """Citations: Follow-up Observations. This section is a sequence of
     EventIVORN elements, each of which has the IVORN of a cited
     event."""
+
     subclass = None
     superclass = None
 
@@ -4572,39 +5173,53 @@ class Citations(GeneratedsSuper):
     def set_Description(self, Description):
         self.Description = Description
 
-    def export(self, outfile, level, namespace_='', name_='Citations', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="Citations", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Citations')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Citations")
         if self.hasContent_():
-            outfile.write('>\n')
+            outfile.write(">\n")
             self.exportChildren(outfile, level + 1, namespace_, name_)
             showIndent(outfile, level)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Citations'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Citations"):
         pass
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Citations'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Citations"):
         for EventIVORN_ in self.EventIVORN:
-            EventIVORN_.export(outfile, level, namespace_, name_='EventIVORN')
+            EventIVORN_.export(outfile, level, namespace_, name_="EventIVORN")
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('<%sDescription>%s</%sDescription>\n' % (namespace_, self.format_string(
-                quote_xml(self.Description).encode(ExternalEncoding), input_name='Description'), namespace_))
+            outfile.write(
+                "<%sDescription>%s</%sDescription>\n"
+                % (
+                    namespace_,
+                    self.format_string(
+                        quote_xml(self.Description), input_name="Description"
+                    ),
+                    namespace_,
+                )
+            )
 
     def hasContent_(self):
-        if (
-                self.EventIVORN or
-                self.Description is not None
-        ):
+        if self.EventIVORN or self.Description is not None:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Citations'):
+    def exportLiteral(self, outfile, level, name_="Citations"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -4615,20 +5230,20 @@ class Citations(GeneratedsSuper):
 
     def exportLiteralChildren(self, outfile, level, name_):
         showIndent(outfile, level)
-        outfile.write('EventIVORN=[\n')
+        outfile.write("EventIVORN=[\n")
         level += 1
         for EventIVORN_ in self.EventIVORN:
             showIndent(outfile, level)
-            outfile.write('model_.EventIVORN(\n')
+            outfile.write("model_.EventIVORN(\n")
             EventIVORN_.exportLiteral(outfile, level)
             showIndent(outfile, level)
-            outfile.write('),\n')
+            outfile.write("),\n")
         level -= 1
         showIndent(outfile, level)
-        outfile.write('],\n')
+        outfile.write("],\n")
         if self.Description is not None:
             showIndent(outfile, level)
-            outfile.write('Description=%s,\n' % quote_python(self.Description).encode(ExternalEncoding))
+            outfile.write("Description=%s,\n" % quote_python(self.Description))
 
     def build(self, node):
         self.buildAttributes(node, node.attrib)
@@ -4640,11 +5255,11 @@ class Citations(GeneratedsSuper):
         pass
 
     def buildChildren(self, child_, nodeName_):
-        if nodeName_ == 'EventIVORN':
+        if nodeName_ == "EventIVORN":
             obj_ = EventIVORN.factory()
             obj_.build(child_)
             self.EventIVORN.append(obj_)
-        elif nodeName_ == 'Description':
+        elif nodeName_ == "Description":
             Description_ = child_.text
             self.Description = Description_
 
@@ -4656,6 +5271,7 @@ class EventIVORN(GeneratedsSuper):
     """Citations/EventIVORN. The value is the IVORN of the cited event, the
     'cite' attribute is the nature of that relationship, choosing
     from 'followup', 'supersedes', or 'retraction'."""
+
     subclass = None
     superclass = None
 
@@ -4687,34 +5303,41 @@ class EventIVORN(GeneratedsSuper):
     def set_valueOf_(self, valueOf_):
         self.valueOf_ = valueOf_
 
-    def export(self, outfile, level, namespace_='', name_='EventIVORN', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="EventIVORN", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='EventIVORN')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="EventIVORN")
         if self.hasContent_():
-            outfile.write('>')
+            outfile.write(">")
             outfile.write(self.valueOf_)
             self.exportChildren(outfile, level + 1, namespace_, name_)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='EventIVORN'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="EventIVORN"):
         if self.cite is not None:
-            outfile.write(' cite=%s' % (quote_attrib(self.cite),))
+            outfile.write(" cite=%s" % (quote_attrib(self.cite),))
 
-    def exportChildren(self, outfile, level, namespace_='', name_='EventIVORN'):
+    def exportChildren(self, outfile, level, namespace_="", name_="EventIVORN"):
         pass
 
     def hasContent_(self):
-        if (
-                self.valueOf_
-        ):
+        if self.valueOf_:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='EventIVORN'):
+    def exportLiteral(self, outfile, level, name_="EventIVORN"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -4737,7 +5360,7 @@ class EventIVORN(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('cite')
+        value = attrs.get("cite")
         if value is not None:
             self.cite = value
             self.validate_citeValues(self.cite)  # validate type citeValues
@@ -4753,10 +5376,11 @@ class Reference(GeneratedsSuper):
     """Reference: External Content. The payload is the uri, and the 'type'
     describes the nature of the data under that uri. The Reference
     can also be named."""
+
     subclass = None
     superclass = None
 
-    def __init__(self, type_='url', uri=None, name=None, valueOf_=None):
+    def __init__(self, type_="url", uri=None, name=None, valueOf_=None):
         self.type_ = _cast(None, type_)
         self.uri = _cast(None, uri)
         self.name = _cast(None, name)
@@ -4794,40 +5418,52 @@ class Reference(GeneratedsSuper):
     def set_valueOf_(self, valueOf_):
         self.valueOf_ = valueOf_
 
-    def export(self, outfile, level, namespace_='', name_='Reference', namespacedef_=''):
+    def export(
+        self, outfile, level, namespace_="", name_="Reference", namespacedef_=""
+    ):
         showIndent(outfile, level)
-        outfile.write('<%s%s%s' % (namespace_, name_, namespacedef_ and ' ' + namespacedef_ or '',))
-        self.exportAttributes(outfile, level, namespace_, name_='Reference')
+        outfile.write(
+            "<%s%s%s"
+            % (
+                namespace_,
+                name_,
+                namespacedef_ and " " + namespacedef_ or "",
+            )
+        )
+        self.exportAttributes(outfile, level, namespace_, name_="Reference")
         if self.hasContent_():
-            outfile.write('>')
+            outfile.write(">")
             outfile.write(self.valueOf_)
             self.exportChildren(outfile, level + 1, namespace_, name_)
-            outfile.write('</%s%s>\n' % (namespace_, name_))
+            outfile.write("</%s%s>\n" % (namespace_, name_))
         else:
-            outfile.write('/>\n')
+            outfile.write("/>\n")
 
-    def exportAttributes(self, outfile, level, namespace_='', name_='Reference'):
+    def exportAttributes(self, outfile, level, namespace_="", name_="Reference"):
         if self.type_ is not None:
-            outfile.write(' type=%s' % (
-            self.format_string(quote_attrib(self.type_).encode(ExternalEncoding), input_name='type'),))
+            outfile.write(
+                " type=%s"
+                % (self.format_string(quote_attrib(self.type_), input_name="type"),)
+            )
         outfile.write(
-            ' uri=%s' % (self.format_string(quote_attrib(self.uri).encode(ExternalEncoding), input_name='uri'),))
+            " uri=%s" % (self.format_string(quote_attrib(self.uri), input_name="uri"),)
+        )
         if self.name is not None:
             outfile.write(
-                ' name=%s' % (self.format_string(quote_attrib(self.name).encode(ExternalEncoding), input_name='name'),))
+                " name=%s"
+                % (self.format_string(quote_attrib(self.name), input_name="name"),)
+            )
 
-    def exportChildren(self, outfile, level, namespace_='', name_='Reference'):
+    def exportChildren(self, outfile, level, namespace_="", name_="Reference"):
         pass
 
     def hasContent_(self):
-        if (
-                self.valueOf_
-        ):
+        if self.valueOf_:
             return True
         else:
             return False
 
-    def exportLiteral(self, outfile, level, name_='Reference'):
+    def exportLiteral(self, outfile, level, name_="Reference"):
         level += 1
         self.exportLiteralAttributes(outfile, level, name_)
         if self.hasContent_():
@@ -4856,13 +5492,13 @@ class Reference(GeneratedsSuper):
             self.buildChildren(child, nodeName_)
 
     def buildAttributes(self, node, attrs):
-        value = attrs.get('type')
+        value = attrs.get("type")
         if value is not None:
             self.type_ = value
-        value = attrs.get('uri')
+        value = attrs.get("uri")
         if value is not None:
             self.uri = value
-        value = attrs.get('name')
+        value = attrs.get("name")
         if value is not None:
             self.name = value
 
@@ -4879,7 +5515,7 @@ Usage: python <Parser>.py [ -s ] <in_xml_file>
 
 
 def usage():
-    print USAGE_TEXT
+    print(USAGE_TEXT)
     sys.exit(1)
 
 
@@ -4898,14 +5534,17 @@ def parse(inFileName):
     # Enable Python to collect the space used by the DOM.
     doc = None
     sys.stdout.write('<?xml version="1.0" ?>\n')
-    rootObj.export(sys.stdout, 0, name_=rootTag,
-                   namespacedef_='')
+    rootObj.export(sys.stdout, 0, name_=rootTag, namespacedef_="")
     return rootObj
 
 
 def parseString(inString):
-    from StringIO import StringIO
-    doc = parsexml_(StringIO(inString))
+    from io import BytesIO
+
+    if not isinstance(inString, bytes):
+        # lxml refuses str input carrying an XML encoding declaration
+        inString = inString.encode("utf-8")
+    doc = parsexml_(BytesIO(inString))
     rootNode = doc.getroot()
     rootTag, rootClass = get_root_tag(rootNode)
     rootObj = rootClass.factory()
@@ -4913,8 +5552,7 @@ def parseString(inString):
     # Enable Python to collect the space used by the DOM.
     doc = None
     sys.stdout.write('<?xml version="1.0" ?>\n')
-    rootObj.export(sys.stdout, 0, name_="VOEvent",
-                   namespacedef_='')
+    rootObj.export(sys.stdout, 0, name_="VOEvent", namespacedef_="")
     return rootObj
 
 
@@ -4926,11 +5564,11 @@ def parseLiteral(inFileName):
     rootObj.build(rootNode)
     # Enable Python to collect the space used by the DOM.
     doc = None
-    sys.stdout.write('#from VOEvent import *\n\n')
-    sys.stdout.write('import VOEvent as model_\n\n')
-    sys.stdout.write('rootObj = model_.rootTag(\n')
+    sys.stdout.write("#from VOEvent import *\n\n")
+    sys.stdout.write("import VOEvent as model_\n\n")
+    sys.stdout.write("rootObj = model_.rootTag(\n")
     rootObj.exportLiteral(sys.stdout, 0, name_=rootTag)
-    sys.stdout.write(')\n')
+    sys.stdout.write(")\n")
     return rootObj
 
 
@@ -4942,6 +5580,6 @@ def main():
         usage()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # import pdb; pdb.set_trace()
     main()

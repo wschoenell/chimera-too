@@ -1,0 +1,30 @@
+{
+  "template": "https://github.com/astroufsc/chimera-template",
+  "commit": "0177dff80a2c4e7fcdb67a2f775a1379ba62fb81",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "project_name": "Too",
+      "project_slug": "chimera-too",
+      "package_name": "chimera_too",
+      "__module_name": "too",
+      "project_short_description": "Chimera controller for target-of-opportunity rapid follow-up observations",
+      "author_name": "William Schoenell",
+      "author_email": "wschoenell@gmail.com",
+      "github_username": "astroufsc",
+      "version": "0.1.0",
+      "license": "GPL-2.0-or-later",
+      "python_version": "3.13",
+      "include_instrument": "no",
+      "include_controller": "yes",
+      "__instrument_class_name": "TooInstrument",
+      "__controller_class_name": "TooController",
+      "__instrument_module_name": "tooinstrument",
+      "__controller_module_name": "toocontroller",
+      "year": "2026",
+      "_template": "https://github.com/astroufsc/chimera-template",
+      "_commit": "0177dff80a2c4e7fcdb67a2f775a1379ba62fb81"
+    }
+  },
+  "directory": null
+}

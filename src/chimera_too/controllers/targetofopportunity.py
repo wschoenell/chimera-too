@@ -1,4 +1,8 @@
-# This is an example of an simple instrument.
+# SPDX-FileCopyrightText: 2015-present William Schoenell <wschoenell@gmail.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+import datetime
+import itertools
 import json
 import logging
 import os
@@ -10,23 +14,25 @@ import ephem
 from chimera.core.chimeraobject import ChimeraObject
 from chimera.util.coord import Coord
 from chimera.util.position import Position
-from gcn.voeventclient import _open_socket, _ingest_packet
+from gcn.voeventclient import _ingest_packet, _open_socket
 from lxml.etree import XMLSyntaxError
-from telegram.ext import Updater, CommandHandler
-
-import gcn
-import datetime
 
 from chimera_too.util import voevent2html
-from chimera_too.util.VOEventLib import VOEvent
 from chimera_too.util.astropysics_obstools import get_SFD_dust
+from chimera_too.util.VOEventLib import VOEvent
 
 
 class GCNListener(threading.Thread):
-
-    def __init__(self, host="68.169.57.253", port=8099, ivorn="ivo://python_voeventclient/anonymous",
-                 iamalive_timeout=150, max_reconnect_timeout=1024, handler=None, log=None):
-
+    def __init__(
+        self,
+        host="68.169.57.253",
+        port=8099,
+        ivorn="ivo://python_voeventclient/anonymous",
+        iamalive_timeout=150,
+        max_reconnect_timeout=1024,
+        handler=None,
+        log=None,
+    ):
         threading.Thread.__init__(self)
 
         self.abort = threading.Event()
@@ -44,12 +50,21 @@ class GCNListener(threading.Thread):
 
     def run(self):
         # todo: self.log.debug("run...")
-        self.listen(self.host, self.port, self.ivorn, self.iamalive_timeout, self.max_reconnect_timeout, self.handler,
-                    self.log)
+        self.listen(
+            self.host,
+            self.port,
+            self.ivorn,
+            self.iamalive_timeout,
+            self.max_reconnect_timeout,
+            self.handler,
+            self.log,
+        )
 
-    def listen(self, host, port, ivorn, iamalive_timeout, max_reconnect_timeout, handler, log):
+    def listen(
+        self, host, port, ivorn, iamalive_timeout, max_reconnect_timeout, handler, log
+    ):
         """
-        This was copied from pygcn to implement a it with async support
+        This was copied from pygcn to implement it with async support
 
         Connect to a VOEvent Transport Protocol server on the given `host` and
         `port`, then listen for VOEvents until interrupted (i.e., by a keyboard
@@ -73,10 +88,14 @@ class GCNListener(threading.Thread):
 
         Note that this function does not return."""
         if log is None:
-            log = logging.getLogger('gcn.listen')
+            log = logging.getLogger("gcn.listen")
+
+        hosts_ports = itertools.cycle([(host, port)])
 
         while True:
-            sock = _open_socket(host, port, iamalive_timeout, max_reconnect_timeout, log)
+            sock = _open_socket(
+                hosts_ports, iamalive_timeout, max_reconnect_timeout, log
+            )
 
             if self.abort.is_set():
                 break
@@ -86,28 +105,27 @@ class GCNListener(threading.Thread):
                     if self.abort.is_set():
                         break
                     _ingest_packet(sock, ivorn, handler, log)
-            except socket.timeout:
-                log.warn("timed out")
-            except socket.error:
+            except TimeoutError:
+                log.warning("timed out")
+            except OSError:
                 log.exception("socket error")
             except XMLSyntaxError:
-                log.warn("XML syntax error")
+                log.warning("XML syntax error")
             finally:
                 try:
                     sock.shutdown(socket.SHUT_RDWR)
-                except socket.error:
+                except OSError:
                     log.exception("could not shut down socket")
 
                 try:
                     sock.close()
-                except socket.error:
+                except OSError:
                     log.exception("could not close socket")
                 else:
                     log.info("closed socket")
 
 
-class GCNHandlers(object):
-
+class GCNHandlers:
     def __init__(self, events_dir=None, www_dir=None, log=None):
         self.events_dir = events_dir
         self.www_dir = www_dir
@@ -125,19 +143,17 @@ class TargetOfOpportunity(ChimeraObject):
         "telescope": "/Telescope/0",
         "camera": "/Camera/0",
         "filterwheel": "/FilterWheel/0",
-
         # GCN:
         "gcn-server": "68.169.57.253:8099",
         "gcn-events_dir": "~/data/gcn_test/",
         "gcn-www": "http://localhost/",
-
         # Observability:
-        "obs-packets": range(1000),  # [60, 61, 62, 63, 64, 65, 67, 120, 121, 127, 128, 53, 54, 55],
+        # [60, 61, 62, 63, 64, 65, 67, 120, 121, 127, 128, 53, 54, 55],
+        "obs-packets": list(range(1000)),
         "obs-min_alt": -999,
         "obs-ebv_max": 999,
         "obs-min_moondist": 10,
         "obs-sequence": "~/.chimera/grb_sequence.json",
-
         # Telegram
         "telegram-token": None,
     }
@@ -148,21 +164,22 @@ class TargetOfOpportunity(ChimeraObject):
         self.last_update = datetime.datetime.now()
 
     def __start__(self):
-        # self.doSomething("test argument")
-
         self._gcn = None
-        self._Handlers = GCNHandlers(self["gcn-events_dir"], self["gcn-www"])
+        self._handlers = GCNHandlers(self["gcn-events_dir"], self["gcn-www"])
         self.listen()
-        self.dust_file = str(os.path.dirname(__file__) + '/../data/SFD_dust_1024_%s.fits')
+        self.dust_file = os.path.join(
+            os.path.dirname(__file__), "..", "data", "SFD_dust_1024_%s.fits"
+        )
         self.abort = threading.Event()
         self.abort.clear()
 
         # if self["telegram-token"] is not None:
         #     self.telegram_updater = Updater(self["telegram-token"])
-        #     self.telegram_updater.dispatcher.add_handler(CommandHandler('set', self.telegram_set_target, pass_args=True,
-        #                                                                 pass_job_queue=True,
-        #                                                                 pass_chat_data=True))
-        #     self.telegram_updater.dispatcher.add_handler(CommandHandler('point', self.telegram_point_target))
+        #     self.telegram_updater.dispatcher.add_handler(
+        #         CommandHandler('set', self.telegram_set_target, pass_args=True,
+        #                        pass_job_queue=True, pass_chat_data=True))
+        #     self.telegram_updater.dispatcher.add_handler(
+        #         CommandHandler('point', self.telegram_point_target))
         #     self.telegram_updater.start_polling()
         #     self.telegram_updater.idle()
 
@@ -172,76 +189,102 @@ class TargetOfOpportunity(ChimeraObject):
         self._gcn.stop()
         self._gcn.join()
 
-    def getSite(self):
-        return self.getManager().getProxy("/Site/0")
+    def get_site(self):
+        return self.get_proxy("/Site/0")
 
-    def getTelescope(self):
-        return self.getManager().getProxy(self["telescope"])
+    def get_telescope(self):
+        return self.get_proxy(self["telescope"])
 
-    def getCamera(self):
-        return self.getManager().getProxy(self["camera"])
+    def get_camera(self):
+        return self.get_proxy(self["camera"])
 
-    def getFilterWheel(self):
-        return self.getManager().getProxy(self["filterwheel"])
+    def get_filter_wheel(self):
+        return self.get_proxy(self["filterwheel"])
 
     ##### HANDLERS #####
     def archive(self, payload, root):
         """Payload handler that archives VOEvent messages as files in the current
         working directory. The filename is a URL-escaped version of the messages'
         IVORN."""
-        if self['gcn-events_dir'] is None or self['gcn-www'] is None:
+        if self["gcn-events_dir"] is None or self["gcn-www"] is None:
             return None
-        ivorn = root.attrib['ivorn']
-        event_file = ivorn.strip('ivo://nasa.gsfc.gcn/')
-        filename_raw = "%s/raw/%s.xml" % (os.path.expanduser(self['gcn-events_dir']), event_file)
-        filename_html = "%s/html/%s.html" % (os.path.expanduser(self['gcn-events_dir']), event_file)
+        ivorn = root.attrib["ivorn"]
+        event_file = ivorn.strip("ivo://nasa.gsfc.gcn/")
+        events_dir = os.path.expanduser(self["gcn-events_dir"])
+        filename_raw = f"{events_dir}/raw/{event_file}.xml"
+        filename_html = f"{events_dir}/html/{event_file}.html"
         html = voevent2html.format_to_string(VOEvent.parseString(payload))
         with open(filename_html, "w") as f:
             f.write(html)
-        with open(filename_raw, "w") as f:
+        if isinstance(payload, str):
+            payload = payload.encode("utf-8")
+        with open(filename_raw, "wb") as f:
             f.write(payload)
         if self.log is not None:
             self.log.info("archived %s", ivorn)
-        return '%s/html/%s.html' % (self['gcn-www'], event_file), html
+        return f"{self['gcn-www']}/html/{event_file}.html", html
 
     def chimera_handler(self, payload, root):
         t0 = time.time()
         # Check if it is a real GRB
-        ra, dec = float(
-            root.find(
-                "./WhereWhen/ObsDataLocation/ObservationLocation/AstroCoords/Position2D/Value2/C1").text), float(
-            root.find("./WhereWhen/ObsDataLocation/ObservationLocation/AstroCoords/Position2D/Value2/C2").text)
-        packet_type = int(root.find("./What/Param[@name='Packet_Type']").attrib['value'])
+        ra, dec = (
+            float(
+                root.find(
+                    "./WhereWhen/ObsDataLocation/ObservationLocation/AstroCoords/Position2D/Value2/C1"
+                ).text
+            ),
+            float(
+                root.find(
+                    "./WhereWhen/ObsDataLocation/ObservationLocation/AstroCoords/Position2D/Value2/C2"
+                ).text
+            ),
+        )
+        packet_type = int(
+            root.find("./What/Param[@name='Packet_Type']").attrib["value"]
+        )
 
-        site = self.getSite()
-        ephem_site = site.getEphemSite(site.ut())
+        site = self.get_site()
+        ephem_site = site.get_ephem_site(site.ut())
         grb = ephem.FixedBody()
         grb._ra, grb._dec = ra, dec
         grb.compute(ephem_site)
         # Conditions to pull the observation trigger
-        # TODO: implement min_moon_distance -> Position(coord.fromD(grb.alt), coord.fromD(grb.az)) - site.moonpos()
-        # In[8]: a = Position.fromAltAz(Coord.fromD(10), Coord.fromD(10))
+        # TODO: implement min_moon_distance ->
+        #   Position(coord.from_d(grb.alt), coord.from_d(grb.az)) - site.moonpos()
+        # In[8]: a = Position.from_alt_az(Coord.from_d(10), Coord.from_d(10))
         #
-        # In[9]: b = Position.fromAltAz(Coord.fromD(10), Coord.fromD(20))
+        # In[9]: b = Position.from_alt_az(Coord.from_d(10), Coord.from_d(20))
         #
         # In[11]: a.angsep(b).D
         # Out[11]: 10.0
-        moondist = Position.fromAltAz(Coord.fromD(float(grb.alt)), Coord.fromD(float(grb.az))).angsep(site.moonpos())
-        if moondist > self['obs-min_moondist']:
-            self.log.debug("Moon is OK! Moon distance = %.2f deg" % moondist)
+        moondist = Position.from_alt_az(
+            Coord.from_d(float(grb.alt)), Coord.from_d(float(grb.az))
+        ).angsep(site.moonpos())
+        if moondist > self["obs-min_moondist"]:
+            self.log.debug(f"Moon is OK! Moon distance = {float(moondist):.2f} deg")
         else:
-            self.log.debug("Moon is NOT OK! Moon distance = %.2f deg" % moondist)
+            self.log.debug(f"Moon is NOT OK! Moon distance = {float(moondist):.2f} deg")
 
         # TODO: check if Test_Notice != True (for INTEGRAL)
-        if grb.alt >= self['obs-min_alt'] and packet_type in range(1000):  # self['obs-packets']:
+        if grb.alt >= self["obs-min_alt"] and packet_type in range(
+            1000
+        ):  # self['obs-packets']:
             gal_coord = ephem.Galactic(grb)
-            ebv = get_SFD_dust([gal_coord.long], [gal_coord.lat], dustmap=self.dust_file, interpolate=False)
-            if ebv < self['obs-ebv_max']:
-                self.log.debug('Total analysis time: %6.3f secs' % (time.time() - t0))
+            ebv = get_SFD_dust(
+                [gal_coord.long],
+                [gal_coord.lat],
+                dustmap=self.dust_file,
+                interpolate=False,
+            )
+            if ebv < self["obs-ebv_max"]:
+                self.log.debug(f"Total analysis time: {time.time() - t0:6.3f} secs")
                 self.trigger_observation(ra, dec)
         else:
-            self.log.debug("Reject alert type %i. ALT = %.2f, RA = %.2f DEC = %.2f. Config: %d, %s" % (
-                packet_type, grb.alt, ra, dec, self['obs-min_alt'], str(self['obs-packets'])))
+            self.log.debug(
+                f"Reject alert type {packet_type}. ALT = {float(grb.alt):.2f}, "
+                f"RA = {ra:.2f} DEC = {dec:.2f}. "
+                f"Config: {self['obs-min_alt']}, {self['obs-packets']}"
+            )
 
     def acquire_telescope(self):
         """
@@ -249,7 +292,8 @@ class TargetOfOpportunity(ChimeraObject):
         :return:
         """
         # TODO: this should be some sort of supervisor action
-        # todo: set ToO flag from CLOSE to READY, wake supervisor, then wait for OPERATING
+        # todo: set ToO flag from CLOSE to READY, wake supervisor, then wait
+        # for OPERATING
 
     def release_telescope(self):
         """
@@ -257,34 +301,38 @@ class TargetOfOpportunity(ChimeraObject):
         :return:
         """
         # TODO: this should be some sort of supervisor action
-        # TODO: set ToO flag to CLOSE, releasing the telescope. Wake supervisor after it.
+        # TODO: set ToO flag to CLOSE, releasing the telescope. Wake
+        # supervisor after it.
 
-    def trigger_observation(self, ra, dec, trigger_time=datetime.datetime.utcnow()):
+    def trigger_observation(self, ra, dec, trigger_time=None):
         """
         Acquire observatory control, point and start exposing
         :return:
         """
+        if trigger_time is None:
+            trigger_time = datetime.datetime.now(datetime.UTC)
 
         # Clear previous abort state
         self.abort.clear()
 
         # Acquire telescope via supervisor action
         self.acquire_telescope()
-        telescope = self.getTelescope()
+        telescope = self.get_telescope()
 
         # Point
-        self.log.debug("Slewing to ra, dec %.2f %.2f" % (ra, dec))
-        telescope.slewToRaDec(Position.fromRaDec(Coord.fromD(ra), Coord.fromD(dec)))
+        self.log.debug(f"Slewing to ra, dec {ra:.2f} {dec:.2f}")
+        # slew_to_ra_dec takes right ascension in hours and declination in degrees
+        telescope.slew_to_ra_dec(ra / 15.0, dec)
 
         # Start expose sequence
         # TODO: register a method change_filter to the camera readout
-        camera = self.getCamera()
-        filterwheel = self.getFilterWheel()
-        with open(os.path.expanduser("~/.chimera/grb_sequence.json")) as fp:
+        camera = self.get_camera()
+        filterwheel = self.get_filter_wheel()
+        with open(os.path.expanduser(self["obs-sequence"])) as fp:
             sequence = json.load(fp)
         for request in sequence:
-            self.log.debug("Exposing: %s" % str(request))
-            filterwheel.setFilter(request.pop('filter'))
+            self.log.debug(f"Exposing: {request}")
+            filterwheel.set_filter(request.pop("filter"))
             camera.expose(request)
             if self.abort.is_set():
                 self.release_telescope()
@@ -293,7 +341,7 @@ class TargetOfOpportunity(ChimeraObject):
         self.release_telescope()
         return True
 
-    def update_observation(self, update_time=datetime.datetime.utcnow()):
+    def update_observation(self, update_time=None):
         """
         Called to update coordinates after trigger
         :return:
@@ -325,7 +373,7 @@ class TargetOfOpportunity(ChimeraObject):
         self.chimera_handler(payload, root)
         # Save to a file
         self.archive(payload, root)
-        print root.attrib['ivorn']
+        self.log.info(root.attrib["ivorn"])
         # TODO: telegram
         # TODO: email
 
@@ -337,30 +385,49 @@ class TargetOfOpportunity(ChimeraObject):
 
     def telegram_set_target(self, bot, update, args, job_queue, chat_data):
         if len(args) != 2:
-            update.message.reply_text("Usage: /set HH:MM:SS.S DD:MM:SS.S or /set ra dec (J2000)")
+            update.message.reply_text(
+                "Usage: /set HH:MM:SS.S DD:MM:SS.S or /set ra dec (J2000)"
+            )
         else:
             self.last_update = datetime.datetime.now()
-            ra = Coord.fromHMS(args[0]) if ":" in args[0] else Coord.fromD(float(args[0]))
-            dec = Coord.fromDMS(args[1]) if ":" in args[1] else Coord.fromD(float(args[1]))
-            self.target = Position.fromRaDec(ra, dec)
-            site = self.getSite()
-            lst = site.LST_inRads()
-            alt = float(site.raDecToAltAz(self.target, lst).alt)
-            # TODO: reject if alt< telescope_min_alt!
-            moonPos = site.moonpos()
-            moonRaDec = site.altAzToRaDec(moonPos, lst)
-            moonDist = self.target.angsep(moonRaDec)
+            ra = (
+                Coord.from_hms(args[0])
+                if ":" in args[0]
+                else Coord.from_d(float(args[0]))
+            )
+            dec = (
+                Coord.from_dms(args[1])
+                if ":" in args[1]
+                else Coord.from_d(float(args[1]))
+            )
+            self.target = Position.from_ra_dec(ra, dec)
+            site = self.get_site()
+            lst = site.lst_in_rads()
+            alt, _ = site.ra_dec_to_alt_az(
+                float(self.target.ra.to_h()), float(self.target.dec.to_d()), lst
+            )
+            # TODO: reject if alt < telescope_min_alt!
+            moon_pos = site.moonpos()
+            moon_ra, moon_dec = site.alt_az_to_ra_dec(moon_pos.alt, moon_pos.az, lst)
+            moon_dist = self.target.angsep(
+                Position.from_ra_dec(Coord.from_h(moon_ra), Coord.from_d(moon_dec))
+            )
             update.message.reply_text(
-                'Hello {} arg is {} {}. Object alt = {}, Moon dist = {}'.format(update.message.from_user.first_name,
-                                                                                args[0], args[1], alt, moonDist))
+                f"Hello {update.message.from_user.first_name} arg is "
+                f"{args[0]} {args[1]}. Object alt = {alt}, Moon dist = {moon_dist}"
+            )
 
     def telegram_point_target(self, bot, update):
-        if self.target is not None and datetime.datetime.now() - self.last_update <= datetime.timedelta(seconds=60):
+        if (
+            self.target is not None
+            and datetime.datetime.now() - self.last_update
+            <= datetime.timedelta(seconds=60)
+        ):
             update.message.reply_text("Pointing to target!")
         else:
             update.message.reply_text("NOT Pointing to target!")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     c = TargetOfOpportunity()
     c.__start__()
